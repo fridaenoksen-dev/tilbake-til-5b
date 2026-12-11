@@ -4,6 +4,6 @@
  *   supabaseAnonKey: «anon public»-nøkkelen (trygg å ha i nettsiden)
  */
 window.TT5B_CONFIG = {
-  supabaseUrl: "DIN_SUPABASE_URL",
-  supabaseAnonKey: "DIN_SUPABASE_ANON_KEY"
+  supabaseUrl: "https://gjxpoqqdagvsxtntirvo.supabase.co",
+  supabaseAnonKey: "sb_publishable_IrfSUP5KztyKw-ed5PYmjw_Jl4VOTY3"
 };
