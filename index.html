@@ -65,6 +65,7 @@ kbd{font-family:inherit;font-size:.8em;background:rgba(0,0,0,.15);padding:0 .35e
 #qr img,#qr canvas{border-radius:6px}
 .url{font-size:.8rem;word-break:break-all;color:#4b5b66}
 .ctl{background:rgba(0,0,0,.28);border:2px solid rgba(242,194,48,.5);border-radius:16px;padding:12px;display:grid;gap:10px}
+.ctl .stopbtn{font-size:.9rem;padding:.5em;opacity:.8}
 .ctl-h{font-weight:600;color:var(--yellow);text-align:center}
 .ctl-packs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .ctl .tog{font-size:.85rem}
@@ -356,7 +357,7 @@ const ANS_TIME=10000;
 /* ---------- Timeplan ---------- */
 const LESSONS={
  gym:{id:"gym",title:"Gym",sub:"Kjappeste finger",icon:"🏃",n:5,rules:"Alle får fire svar på telefonen samtidig. Den raskeste med riktig svar får 300, nest raskest 200, tredje 100 og alle andre som svarer riktig 50. Feil svar gir −100 – så ikke trykk i blinde!"},
- board:{id:"board",title:"Fagprøven",sub:"Velg – eller send videre",icon:"📚",n:6,rules:"Velgeren tar et felt selv og spiller om DOBBELT – eller sender det til en klassekamerat som må spille om dobbelt. Alle svarer A–D. Nivå × 100 + fartsbonus, feil gir minus halvparten. Jokerne kan bare brukes her."},
+ board:{id:"board",title:"Fagprøven",sub:"Alle velger ett fag",icon:"📚",n:6,rules:"Alle i klassen får velge ett felt hver – den som ligger bakerst velger først. Ta feltet selv og spill om DOBBELT, eller send det til en klassekamerat som må spille om dobbelt. Alle svarer A–D. Nivå × 100 + fartsbonus, feil gir minus halvparten. Jokerne kan bare brukes her."},
  matte:{id:"matte",title:"Matte",sub:"Nærmest vinner",icon:"🔢",n:3,rules:"Skriv inn et tall. Den som er nærmest får 300, nest nærmest 150. Treffer du blink, får du +100 ekstra."},
  fri:{id:"fri",title:"Friminutt",sub:"Hvem i klassen …?",icon:"⚽",n:3,rules:"Stem på en klassekamerat. Stemmer du som flertallet, får du 100 poeng. Den med flest stemmer blir kåret."},
  slojd:{id:"slojd",title:"Sløyd",sub:"Sett i riktig rekkefølge",icon:"🪚",n:3,rules:"Trykk på de fire kortene i den rekkefølgen du tror er riktig, og trykk «Lever». Helt riktig gir 300, og den raskeste med alt riktig får 100 ekstra. Ellers får du 50 for hvert kort som står på riktig plass."},
@@ -517,6 +518,8 @@ function hostCmd(c){
     if(ph==="finalreveal"){ G.phase="end"; SFX.play("fanfare"); renderHost(); push(); return; }
     if(TIMED[ph]) return TIMED[ph]();
   }
+  if(c.c==="stop"&&ph!=="lobby"&&ph!=="end") return endGame();
+  if(c.c==="lobby"&&ph==="end"){ G.phase="lobby"; try{ sessionStorage.removeItem("5b-game"); }catch(e){} renderHost(); push(); return; }
   if(c.c==="pause"){ G.paused=!G.paused; G.autoAt=G.paused?0:(G.auto&&AUTO[ph]?Date.now()+AUTO[ph]:0); G.phaseAt=Date.now(); renderHost(); push(); }
 }
 function saveGame(){ try{ if(G.phase!=="lobby") sessionStorage.setItem("5b-game",JSON.stringify({room:ROOM_CODE,pack:curPack,at:Date.now(),G})); else sessionStorage.removeItem("5b-game"); }catch(e){} }
@@ -530,6 +533,11 @@ function restoreGame(){
     if(G.q&&G.q.start&&TIMED[G.phase]) G.q.start=Date.now()-Math.min(Date.now()-G.q.start,G.q.dur-5000); // gi minst 5 s igjen
     return true;
   }catch(e){ return false; }
+}
+function endGame(){
+  G.phase="end"; G.autoAt=0; G.paused=false; G.stopAsk=0; G.betLocked=true;
+  try{ sessionStorage.removeItem("5b-game"); }catch(e){}
+  SFX.play("fanfare"); renderHost(); push();
 }
 function startHost(){
   mode="host";
@@ -626,9 +634,13 @@ function resetItem(){ G.q=null; G.answers={}; G.jok={}; G.results=null; G.extra=
 function nextLesson(){
   G.li++;
   if(G.li>=G.plan.length) return startFinalBet();
-  G.lq=0; resetItem(); G.phase="intro"; SFX.play("bell"); renderHost(); push();
+  G.lq=0; G.picked={}; resetItem(); G.phase="intro"; SFX.play("bell"); renderHost(); push();
 }
-function lessonDone(){ const L=curLesson(); return !L||G.lq>=L.n||(L.id==="board"&&PK().board.every(b=>G.used[b.id])); }
+// Fagprøven: alle som er med får velge ett felt hver
+const pickersLeft=()=>G.order.filter(k=>online(G.players[k])&&!(G.picked||{})[k]);
+const freeCells=()=>PK().board.filter(b=>!G.used[b.id]).length;
+function lessonLen(L){ L=L||curLesson(); if(!L) return 0; if(L.id!=="board") return L.n; return Math.min(G.lq+pickersLeft().length, G.lq+freeCells()); }
+function lessonDone(){ const L=curLesson(); if(!L) return true; if(L.id==="board") return !pickersLeft().length||!freeCells(); return G.lq>=L.n; }
 function nextItem(){
   if(lessonDone()) return nextLesson();
   const L=curLesson(); G.lq++; G.round++; resetItem();
@@ -642,8 +654,10 @@ function nextItem(){
 
 /* ---- Fagprøven ---- */
 function startPick(){
-  const n=G.order.length;
-  for(let i=1;i<=n;i++){ const idx=(G.pickerIdx+i)%n; if(online(G.players[G.order[idx]])){ G.pickerIdx=idx; break; } }
+  G.picked=G.picked||{};
+  const left=pickersLeft().sort((a,b)=>G.players[a].score-G.players[b].score||G.order.indexOf(a)-G.order.indexOf(b));
+  if(!left.length||!freeCells()) return nextLesson();
+  G.picked[left[0]]=true; G.pickerIdx=G.order.indexOf(left[0]);
   G.phase="pick"; G.pickerGoneAt=0;
   const pk=G.players[pickerKey()], r=G.round;
   if(pk&&pk.bot) setTimeout(()=>{ if(G.phase==="pick"&&G.round===r){ const free=PK().board.filter(b=>!G.used[b.id]); const others=G.order.filter(k=>k!==pickerKey()&&online(G.players[k])); const to=others.length&&Math.random()<.4?others[rnd(others.length)]:pickerKey(); startQuestion(free[rnd(free.length)].id,to); } },1800);
@@ -946,7 +960,7 @@ function publicState(){
     pl:G.order.map(k=>{const p=G.players[k];return [k,p.name,p.emoji,p.score,(p.used.kikk?1:0)|(p.used.kopi?2:0)|(p.used.redd?4:0),G.answers[k]?1:0,online(p)?1:0,p.esel||0];}),
     pk:ph==="pick"?pickerKey():null,
     used:Object.keys(G.used),
-    les:L?L.id:null, lq:G.lq, ln:L?L.n:0, plan:G.plan, li:G.li,
+    les:L?L.id:null, lq:G.lq, ln:L?lessonLen(L):0, plan:G.plan, li:G.li,
     q:pq,
     rc:(ph==="reveal"||ph==="finalreveal"||ph==="fastrev")?q.correct:null,
     sol:(ph==="ordrev"||ph==="matrev")?q.sol:null,
@@ -994,6 +1008,8 @@ function onHostClick(e){
   else if(a==="pause") return hostCmd({c:"pause"});
   else if(a==="auto"){ G.auto=!G.auto; G.autoAt=0; }
   else if(a==="lobby"){ G.phase="lobby"; try{ sessionStorage.removeItem("5b-game"); }catch(e){} }
+  else if(a==="stopask"){ G.stopAsk=Date.now(); setTimeout(()=>{ if(G.stopAsk&&Date.now()-G.stopAsk>=4000){ G.stopAsk=0; renderHost(); } },4100); }
+  else if(a==="stop") return endGame();
   renderHost(); push();
 }
 
@@ -1025,7 +1041,7 @@ function targetChip(){
   const t=G.players[G.target], pk=G.players[pickerKey()]; if(!t) return "";
   return ` <span class="chip tg">${G.target===pickerKey()?`🎯 ${esc(t.name)} spiller om dobbelt`:`😈 ${esc(pk?pk.name:"")} sendte denne til ${esc(t.name)} – dobbelt!`}</span>`;
 }
-function lessonChip(){ const L=curLesson(); return L?`<span class="chip">${L.icon} ${esc(L.title)} · ${esc(L.sub)} · ${G.lq}/${L.n}</span>`:""; }
+function lessonChip(){ const L=curLesson(); return L?`<span class="chip">${L.icon} ${esc(L.title)} · ${esc(L.sub)} · ${G.lq}/${lessonLen(L)}</span>`:""; }
 function timerHTML(){ return `<div class="timer ${G.bh?"paused":""}"><i id="timer"></i></div><div class="tsec" id="tsec"></div>`; }
 function permRank(){
   return `<div class="rank" style="margin-top:16px">${G.extra.map(([k,n,t,d])=>{const p=G.players[k];return `<div class="row ${n===4?"top":""}"><span>${n===4?"✓":n+"/4"}</span><b>${esc(p.emoji+" "+p.name)}</b><span>${secs(t)}</span><span class="pts">${fmt(d)||"0"}</span></div>`;}).join("")||`<p class="center">Ingen leverte 🙈</p>`}</div>`;
@@ -1159,7 +1175,7 @@ function renderHost(){
   }
   const showDesks=!["lobby","end","intro"].includes(ph);
   $app.innerHTML=`<div class="tv">
-    <div class="tv-top"><div class="logo chalk">Tilbake til 5B</div>${emitErr?`<span class="warn">${esc(emitErr)}</span>`:""}<span style="display:flex;gap:8px;align-items:center">${SFX.needsTap()?`<button class="status" data-act="unlock" style="cursor:pointer;color:#3a2a00;background:var(--yellow)">👆 Trykk for lyd</button>`:`<button class="status" data-act="mute" title="Lyd av/på" style="cursor:pointer;color:var(--chalk)">${SFX.muted()?"🔇 Lyd av":"🔊 Lyd på"}</button>`}${hostStatus()}</span></div>
+    <div class="tv-top"><div class="logo chalk">Tilbake til 5B</div>${emitErr?`<span class="warn">${esc(emitErr)}</span>`:""}<span style="display:flex;gap:8px;align-items:center">${G.phase!=="lobby"&&G.phase!=="end"?(G.stopAsk&&Date.now()-G.stopAsk<4000?`<button class="status" data-act="stop" style="cursor:pointer;background:var(--red);color:#fff">Bekreft: avslutt spillet</button>`:`<button class="status" data-act="stopask" style="cursor:pointer;color:var(--chalk)">⏹ Avslutt</button>`):""}${SFX.needsTap()?`<button class="status" data-act="unlock" style="cursor:pointer;color:#3a2a00;background:var(--yellow)">👆 Trykk for lyd</button>`:`<button class="status" data-act="mute" title="Lyd av/på" style="cursor:pointer;color:var(--chalk)">${SFX.muted()?"🔇 Lyd av":"🔊 Lyd på"}</button>`}${hostStatus()}</span></div>
     <main class="tv-main">${main}</main>
     ${showDesks?`<div class="desks">${G.order.map(k=>deskHTML(k)).join("")}</div>`:""}
     <div class="tv-controls">${ctrl}</div></div>`;
@@ -1298,6 +1314,8 @@ function onPlayerClick(e){
   const a=b.dataset.act, S=P.S;
   if(a==="emo"){ P.emoji=b.dataset.e; document.querySelectorAll(".emojis button").forEach(x=>x.classList.toggle("on",x.dataset.e===P.emoji)); return; }
   if(a==="join") return doJoin();
+  if(a==="stopask"){ P.stopAsk=Date.now(); renderPlayer(); setTimeout(()=>{ if(P.stopAsk&&Date.now()-P.stopAsk>=4000){ P.stopAsk=0; renderPlayer(); } },4100); return; }
+  if(a==="cmd"&&b.dataset.c==="stop") P.stopAsk=0;
   if(a==="cmd"){ sendP({cmd:{n:Date.now(),c:b.dataset.c,p:b.dataset.p||null}}); SFX.play("click"); P.cmdAt=Date.now(); return; }
   if(a==="rename"){ P.joined=false; renderJoin(); return; }
   if(a==="pmute"){ SFX.toggle(); renderPlayer(); return; }
@@ -1466,11 +1484,17 @@ function renderPlayer(){
       ctlBar=`<div class="ctl"><div class="ctl-h">🎖️ Klassekontakt – du styrer spillet</div>
         <div class="ctl-packs">${PACK_ORDER.map(id=>`<button class="tog ${id===S.pack?"on":""}" data-act="cmd" data-c="pack" data-p="${id}">${PACKS[id].icon} ${esc(PACKS[id].name)}</button>`).join("")}</div>
         ${btn("start","▶ Start skoledagen","go wide",on?"":"disabled")}</div>`;
-    } else if(ph==="end"){ ctlBar=`<div class="ctl">${btn("start","▶ Ny skoledag","go wide")}</div>`; }
+    } else if(ph==="end"){ ctlBar=`<div class="ctl"><div class="row2">${btn("lobby","Til lobbyen","ghost")}${btn("start","▶ Ny skoledag","go")}</div></div>`; }
     else if(ph==="intro"||REVEALS.includes(ph)||ph==="finalreveal"){
       ctlBar=`<div class="ctl"><div class="row2">${btn("pause",S.pa?"▶ Fortsett":"⏸ Pause","ghost")}${btn("next",(ph==="intro"?"Start timen ▶":"Neste ▶")+`<span id="pcd">${P.autoDeadline?" ("+Math.ceil((P.autoDeadline-Date.now())/1000)+")":""}</span>`,"go")}</div></div>`;
     } else if(["question","fast","num","vote","ord","mat","finalq"].includes(ph)){
       ctlBar=`<div class="ctl"><button class="btn ghost wide" data-act="cmd" data-c="next">⏭ Avslutt runden nå</button></div>`;
+    }
+    if(ph!=="lobby"&&ph!=="end"){
+      const stop=P.stopAsk&&Date.now()-P.stopAsk<4000
+        ?`<button class="btn no wide" data-act="cmd" data-c="stop">Trykk igjen for å avslutte spillet</button>`
+        :`<button class="btn ghost wide stopbtn" data-act="stopask">⏹ Avslutt spillet</button>`;
+      ctlBar=ctlBar?ctlBar.replace(/<\/div>$/,stop+"</div>"):`<div class="ctl">${stop}</div>`;
     }
   }
   const netBad=P.room&&P.conn===false&&Date.now()-(P.connLostAt||0)>1500;

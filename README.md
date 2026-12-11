@@ -9,13 +9,13 @@ Partyquiz inspirert av «Er du smartere enn en 5.-klassing?», spilt som Buzz �
 
 Hvert spill har sin egen romkode, så flere kan spille samtidig uten å havne i hverandres spill.
 
-**Alt kan styres fra mobilen:** den første som blir med, blir *klassekontakt* 🎖️ og kan velge pakke, starte, gå videre og pause fra telefonen. Med **🤖 Autopilot** (på som standard) går spillet videre av seg selv etter hver runde, og fagvalg og innsats i finalen har en tidsfrist, så ingenting blir stående og vente. TV-en lagrer spillet fortløpende og fortsetter der den slapp hvis siden lastes på nytt.
+**Alt kan styres fra mobilen:** den første som blir med, blir *klassekontakt* 🎖️ og kan velge pakke, starte, gå videre og pause fra telefonen – og avslutte spillet (⏹, trykk to ganger) når som helst. Med **🤖 Autopilot** (på som standard) går spillet videre av seg selv etter hver runde, og fagvalg og innsats i finalen har en tidsfrist, så ingenting blir stående og vente. TV-en lagrer spillet fortløpende og fortsetter der den slapp hvis siden lastes på nytt.
 
 ## Timeplanen
 | Time | Runde |
 |---|---|
 | 🏃 Gym | Kjappeste finger – raskest med riktig svar vinner |
-| 📚 Fagprøven | Fagbrett – ta feltet selv (dobbelt) eller send det til en annen |
+| 📚 Fagprøven | Alle velger ett fag hver (den som ligger bakerst først) – ta feltet selv (dobbelt) eller send det til en annen |
 | 🪚 Sløyd | Sett fire ting i riktig rekkefølge |
 | 🔢 Matte | Nærmest vinner |
 | ⚽ Friminutt | «Hvem i klassen …?» – stem på hverandre |
