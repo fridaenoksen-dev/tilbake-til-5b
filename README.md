@@ -11,7 +11,13 @@ Hvert spill har sin egen romkode, så flere kan spille samtidig uten å havne i 
 
 **Alt kan styres fra mobilen:** den første som blir med, blir *klassekontakt* 🎖️ og kan velge pakke, starte, gå videre og pause fra telefonen – og avslutte spillet (⏹, trykk to ganger) når som helst. Med **🤖 Autopilot** (på som standard) går spillet videre av seg selv etter hver runde, og fagvalg og innsats i finalen har en tidsfrist, så ingenting blir stående og vente. TV-en lagrer spillet fortløpende og fortsetter der den slapp hvis siden lastes på nytt.
 
-## Timeplanen
+## To spill
+- **📚 Tilbake til 5B** – quiz med timeplan (se under).
+- **🎭 Klassefesten** – ingen fasit, bare dere: alle sitter i 🔥 den varme stolen én gang, og innimellom kommer ⚔️ dueller, ⚽ «Hvem i klassen …?» og 💞 match. Til slutt deles fem klassepriser ut. Krever minst 2 spillere.
+
+Spillet velges i lobbyen (eller av klassekontakten på mobilen).
+
+## Timeplanen (quiz)
 | Time | Runde |
 |---|---|
 | 🏃 Gym | Kjappeste finger – raskest med riktig svar vinner |
@@ -20,7 +26,6 @@ Hvert spill har sin egen romkode, så flere kan spille samtidig uten å havne i 
 | 🔢 Matte | Nærmest vinner |
 | ⚽ Friminutt | «Hvem i klassen …?» – stem på hverandre |
 | 🎨 Forming | Koble sammen bilder og svar |
-| 🎭 Drama | 🔥 Varm stol (gjett hva én valgte), ⚔️ Duell (hvem av to passer best) og 💞 Match (velger dere hverandre, får begge poeng) |
 | 👑 Finale | Alle satser poengene sine på ett siste spørsmål – alt kan snu |
 | 🏅 Prisutdeling | Alle stemmer frem vinnerne av tre klassepriser etter finalen (kan slås av) |
 

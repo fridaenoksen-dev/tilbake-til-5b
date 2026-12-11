@@ -481,3 +481,19 @@ window.DRAMA = {
     ["🎄","Mest juleglad"]
   ]
 };
+
+/* «Hvem i klassen …?» til Klassefesten (voksen og blandet) */
+window.DRAMA.who = [
+  "… ville vunnet Farmen kjendis?",
+  "… har flest ubesvarte meldinger på mobilen?",
+  "… ville blitt statsminister?",
+  "… danser først på julebordet?",
+  "… har den beste latteren?",
+  "… ville glemt passet på vei til flyplassen?",
+  "… er mest sannsynlig å flytte til utlandet?",
+  "… ville overlevd lengst i en skrekkfilm?",
+  "… har flest apper på mobilen?",
+  "… ville vunnet en karaokekonkurranse?",
+  "… kommer til å bli rikest?",
+  "… sier «bare fem minutter til» oftest?"
+];

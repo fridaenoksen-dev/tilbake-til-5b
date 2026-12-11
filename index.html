@@ -381,9 +381,10 @@ const LESSONS={
  fri:{id:"fri",title:"Friminutt",sub:"Hvem i klassen …?",icon:"⚽",n:3,rules:"Stem på en klassekamerat. Stemmer du som flertallet, får du 100 poeng. Den med flest stemmer blir kåret."},
  slojd:{id:"slojd",title:"Sløyd",sub:"Sett i riktig rekkefølge",icon:"🪚",n:3,rules:"Trykk på de fire kortene i den rekkefølgen du tror er riktig, og trykk «Lever». Helt riktig gir 300, og den raskeste med alt riktig får 100 ekstra. Ellers får du 50 for hvert kort som står på riktig plass."},
  forming:{id:"forming",title:"Forming",sub:"Koble sammen",icon:"🎨",n:3,rules:"Trykk på et bilde og så på svaret som hører til. Når alle fire er koblet, trykker du «Lever». 75 poeng per riktig par, og den raskeste med alle riktig får 100 ekstra."},
- drama:{id:"drama",title:"Drama",sub:"Varm stol, duell og match",icon:"🎭",n:3,rules:"Tre runder om hverandre: 🔥 Varm stol – gjett hva én av dere valgte. ⚔️ Duell – stem på hvem av to som passer best. 💞 Match – velg en person; velger dere hverandre, får begge poeng."}
+ drama:{id:"drama",title:"Drama",sub:"Varm stol, duell og match",icon:"🎭",n:3,rules:"Tre runder om hverandre: 🔥 Varm stol – gjett hva én av dere valgte. ⚔️ Duell – stem på hvem av to som passer best. 💞 Match – velg en person; velger dere hverandre, får begge poeng."},
+ party:{id:"party",title:"Klassefesten",sub:"Alt handler om dere",icon:"🎭",n:1,rules:"Ingen fasit – bare dere! Alle får sitte i 🔥 den varme stolen, og innimellom kommer ⚔️ dueller, ⚽ «Hvem i klassen …?» og 💞 match. Poeng for å kjenne hverandre og stemme med flertallet. Til slutt deles klasseprisene ut."}
 };
-const ORDER=["gym","board","slojd","matte","fri","forming","drama"];
+const ORDER=["gym","board","slojd","matte","fri","forming"];
 const TIMES=["08:15","09:00","09:45","10:30","11:15","11:45","12:30","13:15","14:00"];
 
 /* ---------- Spørsmål: se packs.js ---------- */
@@ -510,7 +511,7 @@ function renderHome(){
 }
 
 /* =================== HOST =================== */
-const G={phase:"lobby",players:{},order:[],pickerIdx:-1,used:{},round:0,q:null,answers:{},jok:{},results:null,leader:null,bet:0,betLocked:false,allDoneAt:0,pickerGoneAt:0,
+const G={mode:"quiz",phase:"lobby",players:{},order:[],pickerIdx:-1,used:{},round:0,q:null,answers:{},jok:{},results:null,leader:null,bet:0,betLocked:false,allDoneAt:0,pickerGoneAt:0,
   enabled:{gym:true,board:true,slojd:true,matte:true,fri:true,forming:true,drama:true,awards:true},auto:true,paused:false,autoAt:0,lastPhase:null,phaseAt:0,cmdSeen:{},plan:[],li:-1,lq:0,decks:{},
   bh:null,bhN:0,bout:[],bzSeen:{},bzLeft:0,bzDeadline:0,ansDeadline:0,sayText:"",fasit:false,extra:null,target:null};
 let hostRoom=null,hostConn=false,roomState="connecting",emitErr="",seq=0,pushT=null;
@@ -532,6 +533,7 @@ function autoAdvance(){
 }
 function hostCmd(c){
   const ph=G.phase;
+  if(c.c==="mode"&&ph==="lobby"&&(c.p==="quiz"||c.p==="party")){ G.mode=c.p; renderHost(); push(); return; }
   if(c.c==="pack"&&ph==="lobby"&&PACKS[c.p]){ curPack=c.p; store.set("5b-pack",curPack); renderHost(); push(); return; }
   if(c.c==="start"&&(ph==="lobby"||ph==="end")) return startGame();
   if(c.c==="next"){
@@ -649,11 +651,24 @@ function processInput(pl,pr){
 }
 
 /* ---- flyt ---- */
+function buildPartySeq(){
+  const n=onlineList().length, cnt={hot:n,duel:Math.max(2,Math.floor(n/2)),who:3,match:2}, seq=["who"];
+  cnt.who--;
+  while(Object.values(cnt).some(v=>v>0)){
+    const prev=seq[seq.length-1], opts=Object.keys(cnt).filter(t=>cnt[t]>0&&t!==prev);
+    const pool=opts.length?opts:Object.keys(cnt).filter(t=>cnt[t]>0);
+    pool.sort((a,b)=>cnt[b]-cnt[a]); const t=Math.random()<.7?pool[0]:pool[Math.floor(Math.random()*pool.length)];
+    seq.push(t); cnt[t]--;
+  }
+  return seq;
+}
 function startGame(){
   pruneOffline(true);
   if(!onlineList().length) return;
+  if(G.mode==="party"&&onlineList().length<2) return;
   for(const k of G.order){ const p=G.players[k]; p.score=0; p.esel=0; p.used={kikk:false,kopi:false,redd:false}; }
-  G.plan=ORDER.filter(id=>G.enabled[id]); if(!G.plan.length) G.plan=["board"];
+  G.plan=G.mode==="party"?["party"]:ORDER.filter(id=>G.enabled[id]); if(!G.plan.length) G.plan=["board"];
+  G.partySeq=G.mode==="party"?buildPartySeq():null;
   // NB: G.round nullstilles IKKE – runde- og spørsmåls-ID-ene må være unike på tvers av spill,
   // ellers tror telefonene at de allerede har svart/valgt/satset i det nye spillet.
   G.used={}; G.pickerIdx=-1; G.leader=null; G.li=-1; G.decks={}; G.picked={}; G.finalists=[]; G.bets={}; G.betLocked=false;
@@ -684,14 +699,14 @@ function pruneOffline(now){
 function resetItem(){ G.q=null; G.answers={}; G.jok={}; G.results=null; G.extra=null; G.allDoneAt=0; G.bh=null; G.bhN=0; G.bout=[]; G.bzSeen={}; G.fasit=false; G.sayText=""; G.target=null; G.lastWrong=null; G.lastTick=0; }
 function nextLesson(){
   G.li++;
-  if(G.li>=G.plan.length) return startFinalBet();
+  if(G.li>=G.plan.length) return G.mode==="party"?afterFinal():startFinalBet();
   G.lq=0; G.picked={}; resetItem(); G.phase="intro"; SFX.play("bell"); renderHost(); push();
 }
 // Fagprøven: alle som er med får velge ett felt hver
 const pickersLeft=()=>G.order.filter(k=>online(G.players[k])&&!(G.picked||{})[k]);
 const freeCells=()=>PK().board.filter(b=>!G.used[b.id]).length;
-function lessonLen(L){ L=L||curLesson(); if(!L) return 0; if(L.id!=="board") return L.n; return Math.min(G.lq+pickersLeft().length, G.lq+freeCells()); }
-function lessonDone(){ const L=curLesson(); if(!L) return true; if(L.id==="board") return !pickersLeft().length||!freeCells(); return G.lq>=L.n; }
+function lessonLen(L){ L=L||curLesson(); if(!L) return 0; if(L.id==="party") return (G.partySeq||[]).length; if(L.id!=="board") return L.n; return Math.min(G.lq+pickersLeft().length, G.lq+freeCells()); }
+function lessonDone(){ const L=curLesson(); if(!L) return true; if(L.id==="party") return G.lq>=(G.partySeq||[]).length||onlineList().length<2; if(L.id==="board") return !pickersLeft().length||!freeCells(); return G.lq>=L.n; }
 function nextItem(){
   if(lessonDone()) return nextLesson();
   const L=curLesson(); G.lq++; G.round++; resetItem();
@@ -701,6 +716,7 @@ function nextItem(){
   else if(L.id==="board") startPick();
   else if(L.id==="matte") startNum();
   else if(L.id==="fri") startVote();
+  else if(L.id==="party"){ const t=G.partySeq[G.lq-1]; if(t==="hot") startHot(); else if(t==="duel") startDuel(); else if(t==="match") startPair(); else startVote(); }
   else if(L.id==="drama"){ if(onlineList().length<2) return nextLesson(); [startHot,startDuel,startPair][(G.lq-1)%3](); }
 }
 
@@ -953,11 +969,11 @@ function revealPair(){
 }
 /* ---- Klasseprisene (etter finalen) ---- */
 function afterFinal(){
-  if(G.enabled.awards&&onlineList().length>=3) return startAwards();
+  if((G.mode==="party"||G.enabled.awards)&&onlineList().length>=3) return startAwards();
   G.phase="end"; SFX.play("fanfare"); renderHost(); push();
 }
 function startAwards(){
-  const pool=shuffled(DR().awards).slice(0,3);
+  const pool=shuffled(DR().awards).slice(0,G.mode==="party"?5:3);
   G.round++; resetItem();
   G.q={id:"w"+G.round,kind:"awards",text:"Klasseprisene",aw:pool,start:Date.now(),dur:DUR.awards};
   G.phase="awards"; SFX.play("bell");
@@ -973,7 +989,7 @@ function revealAwards(){
 
 /* ---- Friminutt: hvem i klassen ---- */
 function startVote(){
-  const text=draw("vote",PK().vote);
+  const text=G.mode==="party"?draw("dwho",DR().who):draw("vote",PK().vote);
   G.q={id:"v"+G.round,kind:"vote",text,start:Date.now(),dur:DUR.vote};
   G.phase="vote"; SFX.play("whoosh");
   const qid=G.q.id;
@@ -1111,7 +1127,7 @@ function publicState(){
   }
   const rev=["reveal","finalreveal","buzzrev","numrev","voterev","fastrev","ordrev","matrev","hotrev","duelrev","pairrev","awardsrev"].includes(ph);
   return {
-    v:++seq, ph, r:G.round, pack:curPack, ctl:ctlKey(), au:G.autoAt&&!G.paused?Math.max(0,G.autoAt-Date.now()):0, pa:G.paused?1:0, pt:ph==="pick"?Math.max(0,PICK_TIMEOUT-(Date.now()-G.phaseAt)):0,
+    v:++seq, ph, r:G.round, pack:curPack, mode:G.mode, ctl:ctlKey(), au:G.autoAt&&!G.paused?Math.max(0,G.autoAt-Date.now()):0, pa:G.paused?1:0, pt:ph==="pick"?Math.max(0,PICK_TIMEOUT-(Date.now()-G.phaseAt)):0,
     pl:G.order.map(k=>{const p=G.players[k];return [k,p.name,p.emoji,p.score,(p.used.kikk?1:0)|(p.used.kopi?2:0)|(p.used.redd?4:0),G.answers[k]?1:0,online(p)?1:0,p.esel||0];}),
     pk:ph==="pick"?pickerKey():null,
     used:Object.keys(G.used),
@@ -1147,6 +1163,7 @@ function onHostClick(e){
   if(a==="bot"){ const free=BOT_NAMES.find(n=>!G.players[keyOf(n)]); if(free){ const k=keyOf(free); G.players[k]=newPlayer(k,free,null,true); G.order.push(k); } }
   else if(a==="rm"){ const k=b.dataset.k; delete G.players[k]; G.order=G.order.filter(x=>x!==k); }
   else if(a==="tog"){ const id=b.dataset.l; G.enabled[id]=!G.enabled[id]; }
+  else if(a==="mode"&&G.phase==="lobby"){ G.mode=b.dataset.p==="party"?"party":"quiz"; }
   else if(a==="pack"&&G.phase==="lobby"&&PACKS[b.dataset.p]){ curPack=b.dataset.p; store.set("5b-pack",curPack); }
   else if(a==="resetmem"){ USED={}; store.set(USED_KEY,"{}"); }
   else if(a==="start") return startGame();
@@ -1222,21 +1239,29 @@ function renderHost(){
         <div class="join-card"><h2>Bli med i 5B!</h2><div id="qr"></div>
         ${ROOM_CODE?`<div class="roomcode">Romkode <b>${ROOM_CODE}</b></div>`:""}<div class="url">${esc(joinUrl())}</div><p style="margin:.6em 0 0;font-size:.95rem">Åpne lenken på telefonen, trykk «Bli med som spiller» og skriv navnet ditt.</p></div>
       </div>
-      <div class="lobby-opts"><h2 class="class-title chalk">Spørsmålspakke</h2>
+      <div class="lobby-opts"><h2 class="class-title chalk">Velg spill</h2>
+        <div class="packs modes">
+          <button class="pack ${G.mode==="quiz"?"on":""}" data-act="mode" data-p="quiz"><span class="ic">📚</span><b>Tilbake til 5B</b><span class="ds">Quiz med timeplan: gym, fagprøve, sløyd, matte, friminutt, forming og finale.</span></button>
+          <button class="pack ${G.mode==="party"?"on":""}" data-act="mode" data-p="party"><span class="ic">🎭</span><b>Klassefesten</b><span class="ds">Ingen fasit – bare dere: varm stol, dueller, «Hvem i klassen …?», match og klassepriser.</span></button>
+        </div>
+        ${G.mode==="party"?`<div class="plan-pick"><h3>🎭 Klassefesten</h3><p class="small" style="margin:0 0 8px">Alle sitter i den varme stolen én gang. Med ${Math.max(2,onlineList().length)} spillere blir det ca. ${Math.max(2,onlineList().length)+Math.max(2,Math.floor(onlineList().length/2))+5} runder og 5 klassepriser til slutt. Krever minst 2 spillere (3 for prisene).</p>
+          <div class="chips"><button class="tog ${G.auto?"on":""}" data-act="auto">🤖 Autopilot ${G.auto?"på":"av"}</button></div></div>`:""}
+        <div ${G.mode==="party"?"hidden":""}><h2 class="class-title chalk">Spørsmålspakke</h2>
         <div class="packs">${PACK_ORDER.map(id=>{const pk=PACKS[id],st=packStats(id);return `<button class="pack ${id===curPack?"on":""}" data-act="pack" data-p="${id}"><span class="ic">${pk.icon}</span><b>${esc(pk.name)}</b><span class="ds">${esc(pk.desc)}</span><span class="fr">${st.fresh} av ${st.tot} spørsmål nye</span></button>`;}).join("")}</div>
         <div class="plan-pick"><h3>Dagens timeplan <span class="small">(trykk for å slå av og på)</span></h3><div class="chips">
           ${ORDER.map(id=>{const L=LESSONS[id];return `<button class="tog ${G.enabled[id]?"on":""}" data-act="tog" data-l="${id}">${L.icon} ${esc(L.title)}</button>`;}).join("")}
           <span class="tog on" style="cursor:default">👑 Finale</span><button class="tog ${G.enabled.awards?"on":""}" data-act="tog" data-l="awards">🏅 Prisutdeling</button></div>
           <div class="chips" style="margin-top:10px"><button class="tog ${G.auto?"on":""}" data-act="auto">🤖 Autopilot ${G.auto?"på":"av"}</button><span class="small" style="align-self:center">Går videre av seg selv etter hver runde. Klassekontakten (første som blir med) kan også styre spillet fra mobilen.</span></div>
           <button class="linkbtn" data-act="resetmem">Nullstill hvilke spørsmål som er brukt</button></div>
+</div>
         <h2 class="class-title chalk">Klassen</h2>
         ${G.order.length?`<div class="desks big">${G.order.map(k=>deskHTML(k,{lobby:true})).join("")}</div>`:`<div class="empty">Ingen elever ennå. Skann koden, eller legg til en testbot for å prøve alene.</div>`}
       </div></div>`;
-    ctrl=`<button class="btn ghost" data-act="bot">+ Legg til testbot</button><button class="btn go" data-act="start" data-primary ${onlineList().length?"":"disabled"}>Start skoledagen ▶</button>`;
+    ctrl=`<button class="btn ghost" data-act="bot">+ Legg til testbot</button><button class="btn go" data-act="start" data-primary ${onlineList().length>=(G.mode==="party"?2:1)?"":"disabled"}>${G.mode==="party"?"Start klassefesten 🎭":"Start skoledagen ▶"}</button>`;
   } else if(ph==="intro"){
     const L=curLesson();
     const rows=G.plan.map((id,i)=>{const l=LESSONS[id];return `<div class="tp ${i<G.li?"done":i===G.li?"now":""}"><span class="t">${TIMES[i]}</span><span>${l.icon}</span><span>${esc(l.title)}</span></div>`;}).join("")
-      +`<div class="tp"><span class="t">${TIMES[G.plan.length]||"13:00"}</span><span>👑</span><span>Finalen</span></div>`;
+      +`<div class="tp"><span class="t">${TIMES[G.plan.length]||"13:00"}</span><span>${G.mode==="party"?"🏅":"👑"}</span><span>${G.mode==="party"?"Klasseprisene":"Finalen"}</span></div>`;
     main=`<div class="intro"><div class="timeplan"><h3>Timeplan · 5B</h3>${rows}</div>
       <div class="lesson"><div class="icon">${L.icon}</div><h2 class="chalk">${G.li+1}. time: ${esc(L.title)}</h2><div class="sub">${esc(L.sub)}</div><div class="rules">${esc(L.rules)}</div></div></div>`;
     ctrl=`<button class="btn go" data-act="lesson" data-primary>Start timen ▶<span id="autocd"></span></button>${pauseBtn()}`;
@@ -1364,7 +1389,7 @@ function renderHost(){
   } else if(ph==="end"){
     const ranked=G.order.map(k=>G.players[k]).sort((a,b)=>b.score-a.score);
     const pod=(p,c,n)=>p?`<div class="pod ${c}"><div class="em">${esc(p.emoji)}</div><div class="nm">${esc(p.name)}</div><div class="pl">${n}.</div><div>${p.score} p</div></div>`:"";
-    main=`<h2 class="bigtitle chalk">Skoledagen er over! 🔔</h2><div class="podium">${pod(ranked[1],"p2",2)}${pod(ranked[0],"p1",1)}${pod(ranked[2],"p3",3)}</div>`;
+    main=`<h2 class="bigtitle chalk">${G.mode==="party"?"Festen er over! 🎉":"Skoledagen er over! 🔔"}</h2><div class="podium">${pod(ranked[1],"p2",2)}${pod(ranked[0],"p1",1)}${pod(ranked[2],"p3",3)}</div>`;
     if(G.awardsWon) main+=`<p class="center" style="margin-top:14px;font-size:1.1rem">${G.awardsWon.filter(w=>w[2].length).map(w=>w[0]+" "+esc(w[1])+": <b>"+w[2].map(k=>esc(G.players[k]?G.players[k].name:"")).join(" og ")+"</b>").join(" · ")}</p>`;
     if(PK().esel){ const mx=Math.max(0,...G.order.map(k=>G.players[k].esel||0)); const dum=G.order.filter(k=>mx>0&&G.players[k].esel===mx);
       if(dum.length) main+=`<div class="banner bad">🫏 Klassens dummeste: ${dum.map(k=>esc(G.players[k].emoji+" "+G.players[k].name)).join(" og ")} (${mx} eselører)</div>`; }
@@ -1569,7 +1594,7 @@ function renderPlayer(){
     const ph=S.ph, used=mine?mine[4]:0;
     if(ph==="lobby"){
       body=`<div class="card center"><div class="res">🎒</div><h2>Du sitter i 5B!</h2><p>${S.ctl===me?"Du er klassekontakt 🎖️ – start spillet nedenfor når alle er med.":`Vent til ${S.ctl?esc(nameOf(S.ctl))+" (klassekontakt)":"læreren"} starter skoledagen.`}</p>
-        <p><b>${PK().icon} ${esc(PK().name)}</b><br><span class="small" style="color:#5f6d77">${esc(PK().desc)}</span></p>
+        <p>${S.mode==="party"?`<b>🎭 Klassefesten</b><br><span class="small" style="color:#5f6d77">Ingen fasit – bare dere: varm stol, dueller, match og klassepriser.</span>`:`<b>${PK().icon} ${esc(PK().name)}</b><br><span class="small" style="color:#5f6d77">${esc(PK().desc)}</span>`}</p>
         <div class="mates">${S.pl.filter(e=>e[6]).map(e=>`<span>${esc(e[2]+" "+e[1])}</span>`).join("")}</div></div>
         <button class="btn ghost wide" data-act="rename">Bytt navn eller figur</button>`;
     } else if(ph==="intro"){
@@ -1718,9 +1743,10 @@ function renderPlayer(){
     if(ph==="lobby"){
       const on=S.pl.filter(e=>e[6]).length;
       ctlBar=`<div class="ctl"><div class="ctl-h">🎖️ Klassekontakt – du styrer spillet</div>
-        <div class="ctl-packs">${PACK_ORDER.map(id=>`<button class="tog ${id===S.pack?"on":""}" data-act="cmd" data-c="pack" data-p="${id}">${PACKS[id].icon} ${esc(PACKS[id].name)}</button>`).join("")}</div>
-        ${btn("start","▶ Start skoledagen","go wide",on?"":"disabled")}</div>`;
-    } else if(ph==="end"){ ctlBar=`<div class="ctl"><div class="row2">${btn("lobby","Til lobbyen","ghost")}${btn("start","▶ Ny skoledag","go")}</div></div>`; }
+        <div class="ctl-packs"><button class="tog ${S.mode!=="party"?"on":""}" data-act="cmd" data-c="mode" data-p="quiz">📚 Quiz</button><button class="tog ${S.mode==="party"?"on":""}" data-act="cmd" data-c="mode" data-p="party">🎭 Klassefesten</button></div>
+        ${S.mode==="party"?"":`<div class="ctl-packs">${PACK_ORDER.map(id=>`<button class="tog ${id===S.pack?"on":""}" data-act="cmd" data-c="pack" data-p="${id}">${PACKS[id].icon} ${esc(PACKS[id].name)}</button>`).join("")}</div>`}
+        ${btn("start",S.mode==="party"?"🎭 Start klassefesten":"▶ Start skoledagen","go wide",on>=(S.mode==="party"?2:1)?"":"disabled")}</div>`;
+    } else if(ph==="end"){ ctlBar=`<div class="ctl"><div class="row2">${btn("lobby","Til lobbyen","ghost")}${btn("start",S.mode==="party"?"▶ Ny runde":"▶ Ny skoledag","go")}</div></div>`; }
     else if(ph==="intro"||REVEALS.includes(ph)||ph==="finalreveal"){
       ctlBar=`<div class="ctl"><div class="row2">${btn("pause",S.pa?"▶ Fortsett":"⏸ Pause","ghost")}${btn("next",(ph==="intro"?"Start timen ▶":"Neste ▶")+`<span id="pcd">${P.autoDeadline?" ("+Math.ceil((P.autoDeadline-Date.now())/1000)+")":""}</span>`,"go")}</div></div>`;
     } else if(["question","fast","num","vote","ord","mat","finalq","hot","duel","pair","awards"].includes(ph)){
