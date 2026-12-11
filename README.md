@@ -9,6 +9,8 @@ Partyquiz inspirert av «Er du smartere enn en 5.-klassing?», spilt som Buzz �
 
 Hvert spill har sin egen romkode, så flere kan spille samtidig uten å havne i hverandres spill.
 
+**Alt kan styres fra mobilen:** den første som blir med, blir *klassekontakt* 🎖️ og kan velge pakke, starte, gå videre og pause fra telefonen. Med **🤖 Autopilot** (på som standard) går spillet videre av seg selv etter hver runde, og fagvalg og innsats i finalen har en tidsfrist, så ingenting blir stående og vente. TV-en lagrer spillet fortløpende og fortsetter der den slapp hvis siden lastes på nytt.
+
 ## Timeplanen
 | Time | Runde |
 |---|---|
@@ -27,7 +29,7 @@ Spørsmålspakker: 📚 Originalen, 🎬 Quizkveld, 🫏 Bakerste benk og 🎄 J
 |---|---|
 | `index.html` | Selve spillet (TV-skjerm og telefonvisning) |
 | `packs.js` | Alle spørsmålene |
-| `room.js` | Sanntid via Supabase Realtime (kringkasting + presence) |
+| `room.js` | Sanntid via Supabase Realtime. Presence brukes bare til hvem som er med; svar sendes til en egen input-kanal som bare TV-en lytter på (holder oss godt under gratisgrensene: 100 meldinger/s og 5 presence-oppdateringer per 30 s per klient) |
 | `config.js` | Supabase-adresse og anon-nøkkel |
 | `vendor/supabase.js` | Supabase-biblioteket (v2) |
 

@@ -64,6 +64,11 @@ kbd{font-family:inherit;font-size:.8em;background:rgba(0,0,0,.15);padding:0 .35e
 #qr{display:grid;place-items:center;margin:8px auto 12px;min-height:200px}
 #qr img,#qr canvas{border-radius:6px}
 .url{font-size:.8rem;word-break:break-all;color:#4b5b66}
+.ctl{background:rgba(0,0,0,.28);border:2px solid rgba(242,194,48,.5);border-radius:16px;padding:12px;display:grid;gap:10px}
+.ctl-h{font-weight:600;color:var(--yellow);text-align:center}
+.ctl-packs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.ctl .tog{font-size:.85rem}
+.netwarn{position:sticky;top:0;z-index:10;background:var(--orange);color:#fff;font-weight:600;text-align:center;border-radius:12px;padding:8px 10px}
 .roomcode{font-size:1.1rem;margin:4px 0 6px;color:#4b5b66}
 .roomcode b{display:block;font-size:2.6rem;letter-spacing:.15em;color:var(--ink);line-height:1.1}
 input.roomin{font-size:1.8rem;text-align:center;letter-spacing:.2em;font-weight:600}
@@ -395,6 +400,7 @@ function flagSVG(code){
 }
 const isPict=s=>/^flag:/.test(s)||!/[A-Za-zÆØÅæøå0-9]/.test(s);
 const art=s=>/^flag:/.test(s)?flagSVG(s.slice(5)):esc(s);
+const tOf=(ms,hostT)=>{ const m=Number(ms); return isFinite(m)&&m>=0?Math.min(m,hostT):hostT; };
 const validPerm=a=>Array.isArray(a)&&a.length===4&&a.every(x=>Number.isInteger(x)&&x>=0&&x<4)&&new Set(a).size===4;
 /* ---------- Lyd (syntetisert med Web Audio – ingen lydfiler) ---------- */
 const SFX=(()=>{
@@ -435,6 +441,7 @@ const SFX=(()=>{
     ensure,
     play(name,arg){ try{ if(!ensure()||!ok()||!S[name]) return; S[name](arg); }catch(e){} },
     muted:()=>muted,
+    needsTap:()=>!muted&&(!ctx||ctx.state!=="running"),
     setVol(v){ vol=v; if(master) master.gain.value=muted?0:.55*vol; },
     toggle(){ muted=!muted; store.set("5b-mute",muted?"1":"0"); ensure(); if(master) master.gain.value=muted?0:.55*vol; return muted; }
   };
@@ -457,7 +464,7 @@ const shuffled=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=rnd(i
 function setHash(h){try{history.replaceState(null,"","#"+h)}catch(e){try{location.hash=h}catch(_){}}}
 async function getRoom(){
   try{
-    if(USE_SUPA){ if(!ROOM_CODE) return null; return await window.SupaRoom.connect(ROOM_CODE); }
+    if(USE_SUPA){ if(!ROOM_CODE) return null; return await window.SupaRoom.connect(ROOM_CODE,{host:mode==="host"}); }
     if(window.claude&&typeof window.claude.use==="function") return await window.claude.use("room");
   }catch(e){ console.error(e); }
   return null;
@@ -483,17 +490,54 @@ function renderHome(){
 
 /* =================== HOST =================== */
 const G={phase:"lobby",players:{},order:[],pickerIdx:-1,used:{},round:0,q:null,answers:{},jok:{},results:null,leader:null,bet:0,betLocked:false,allDoneAt:0,pickerGoneAt:0,
-  enabled:{gym:true,board:true,slojd:true,matte:true,fri:true,forming:true},plan:[],li:-1,lq:0,decks:{},
+  enabled:{gym:true,board:true,slojd:true,matte:true,fri:true,forming:true},auto:true,paused:false,autoAt:0,lastPhase:null,phaseAt:0,cmdSeen:{},plan:[],li:-1,lq:0,decks:{},
   bh:null,bhN:0,bout:[],bzSeen:{},bzLeft:0,bzDeadline:0,ansDeadline:0,sayText:"",fasit:false,extra:null,target:null};
 let hostRoom=null,hostConn=false,roomState="connecting",emitErr="",seq=0,pushT=null;
 const BOT_NAMES=["Bot-Berit","Bot-Ole","Bot-Siri","Bot-Lars","Bot-Nora","Bot-Per"];
 
+/* ---------- skjermen våken, autopilot ---------- */
+let wakeLock=null;
+function keepAwake(){ try{ if(navigator.wakeLock&&document.visibilityState==="visible"&&!wakeLock) navigator.wakeLock.request("screen").then(l=>{ wakeLock=l; l.addEventListener("release",()=>{ wakeLock=null; }); }).catch(()=>{}); }catch(e){} }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") keepAwake(); });
+const AUTO={intro:12000,reveal:9000,fastrev:7000,ordrev:10000,matrev:10000,numrev:9000,voterev:11000,buzzrev:8000,finalreveal:10000};
+const REVEALS=["reveal","fastrev","ordrev","matrev","numrev","voterev","buzzrev"];
+const PICK_TIMEOUT=25000, BET_TIMEOUT=25000;
+const ctlKey=()=>G.order.find(k=>G.players[k]&&!G.players[k].bot&&G.players[k].peer)||null;
+function autoAdvance(){
+  const ph=G.phase;
+  if(ph==="intro"||REVEALS.includes(ph)) return nextItem();
+  if(ph==="finalreveal"){ G.phase="end"; SFX.play("fanfare"); renderHost(); push(); }
+}
+function hostCmd(c){
+  const ph=G.phase;
+  if(c.c==="pack"&&ph==="lobby"&&PACKS[c.p]){ curPack=c.p; store.set("5b-pack",curPack); renderHost(); push(); return; }
+  if(c.c==="start"&&(ph==="lobby"||ph==="end")) return startGame();
+  if(c.c==="next"){
+    if(ph==="intro"||REVEALS.includes(ph)) return nextItem();
+    if(ph==="finalreveal"){ G.phase="end"; SFX.play("fanfare"); renderHost(); push(); return; }
+    if(TIMED[ph]) return TIMED[ph]();
+  }
+  if(c.c==="pause"){ G.paused=!G.paused; G.autoAt=G.paused?0:(G.auto&&AUTO[ph]?Date.now()+AUTO[ph]:0); G.phaseAt=Date.now(); renderHost(); push(); }
+}
+function saveGame(){ try{ if(G.phase!=="lobby") sessionStorage.setItem("5b-game",JSON.stringify({room:ROOM_CODE,pack:curPack,at:Date.now(),G})); else sessionStorage.removeItem("5b-game"); }catch(e){} }
+function restoreGame(){
+  try{
+    const sv=JSON.parse(sessionStorage.getItem("5b-game")||"null");
+    if(!sv||sv.room!==ROOM_CODE||Date.now()-sv.at>3*3600e3) return false;
+    Object.assign(G,sv.G); if(PACKS[sv.pack]) curPack=sv.pack;
+    for(const k in G.players) if(!G.players[k].bot) G.players[k].peer=null; // kobles til igjen når telefonene dukker opp
+    G.lastPhase=null; G.allDoneAt=0;
+    if(G.q&&G.q.start&&TIMED[G.phase]) G.q.start=Date.now()-Math.min(Date.now()-G.q.start,G.q.dur-5000); // gi minst 5 s igjen
+    return true;
+  }catch(e){ return false; }
+}
 function startHost(){
   mode="host";
   if(USE_SUPA&&!ROOM_CODE){ let c=""; try{ c=sessionStorage.getItem("5b-room")||""; }catch(e){} ROOM_CODE=c||String(1000+rnd(9000)); try{ sessionStorage.setItem("5b-room",ROOM_CODE); }catch(e){} }
   setRoomInUrl("tv");
-  SFX.ensure();
-  $app.onclick=e=>{ SFX.ensure(); onHostClick(e); };
+  SFX.ensure(); keepAwake();
+  if(USE_SUPA&&restoreGame()) console.log("Fortsetter lagret spill");
+  $app.onclick=e=>{ SFX.ensure(); keepAwake(); onHostClick(e); };
   document.addEventListener("keydown",e=>{
     if(mode!=="host"||e.target.tagName==="INPUT") return;
     SFX.ensure();
@@ -507,10 +551,10 @@ function startHost(){
     roomState="ok";
     r.presence({role:"host"}).catch(()=>{});
     r.onPeers(onHostPeers,()=>{ roomState="none"; renderHost(); });
-    r.onConnection(c=>{ hostConn=c; renderHost(); if(c) doEmit(); });
+    r.onConnection(c=>{ hostConn=c; renderHost(); if(c) doEmit(true); });
   });
   setInterval(hostTick,250);
-  setInterval(doEmit,2000);
+  setInterval(()=>doEmit(true),3000);
 }
 
 function newPlayer(key,name,emoji,bot){return {key,name,emoji:emoji||EMOJIS[rnd(EMOJIS.length)],score:0,esel:0,used:{kikk:false,kopi:false,redd:false},peer:null,bot:!!bot};}
@@ -522,7 +566,7 @@ const curLesson=()=>LESSONS[G.plan[G.li]];
 function onHostPeers(ch){
   for(const p of ch.left) for(const k in G.players) if(G.players[k].peer===p.peer) G.players[k].peer=null;
   for(const p of ch.joined.concat(ch.updated)) handlePeer(p);
-  if(ch.joined.length) doEmit();
+  if(ch.joined.length) doEmit(true);
   renderHost(); push();
 }
 function handlePeer(p){
@@ -541,6 +585,7 @@ function handlePeer(p){
   processInput(pl,pr);
 }
 function processInput(pl,pr){
+  if(pr.cmd&&pl.key===ctlKey()&&Number(pr.cmd.n)>(G.cmdSeen[pl.key]||0)){ G.cmdSeen[pl.key]=Number(pr.cmd.n); hostCmd(pr.cmd); }
   const now=Date.now(), q=G.q, qid=q&&q.id, ph=G.phase;
   if(ph==="pick"&&pickerKey()===pl.key&&pr.pick&&pr.pick.r===G.round&&PK().board.some(b=>b.id===pr.pick.c)&&!G.used[pr.pick.c]){ const to=G.players[pr.pick.to]&&pr.pick.to!==pl.key?pr.pick.to:pl.key; startQuestion(pr.pick.c,to); return; }
   if((ph==="question"||ph==="finalq"||ph==="fast")&&qid){
@@ -550,7 +595,7 @@ function processInput(pl,pr){
       if(pr.cp&&pr.cp.q===qid&&!pl.used.kopi&&!G.answers[pl.key]&&G.players[pr.cp.t]&&pr.cp.t!==pl.key){ pl.used.kopi=true; j.kopi=pr.cp.t; G.answers[pl.key]={copy:pr.cp.t,t:now-q.start}; }
       if(pr.rd&&pr.rd.q===qid&&!pl.used.redd){ pl.used.redd=true; j.redd=true; }
     }
-    if(pr.a&&pr.a.q===qid&&!G.answers[pl.key]&&Number.isInteger(pr.a.c)&&pr.a.c>=0&&pr.a.c<4){ G.answers[pl.key]={c:pr.a.c,t:now-q.start}; SFX.play("click"); }
+    if(pr.a&&pr.a.q===qid&&!G.answers[pl.key]&&Number.isInteger(pr.a.c)&&pr.a.c>=0&&pr.a.c<4){ G.answers[pl.key]={c:pr.a.c,t:tOf(pr.a.ms,now-q.start)}; SFX.play("click"); }
   }
   if(ph==="buzz"&&pr.bz&&pr.bz.q===qid){ const n=+pr.bz.n||0; if(n>(G.bzSeen[pl.key]||0)){ G.bzSeen[pl.key]=n; tryBuzz(pl.key,n); } }
   if(ph==="buzz"&&G.bh===pl.key&&qid){
@@ -563,8 +608,8 @@ function processInput(pl,pr){
     if(pr.bc&&pr.bc.q===qid&&pr.bc.n>=G.bhN&&Number.isInteger(pr.bc.c)) return judge(pr.bc.c===G.q.correct,G.q.opts[pr.bc.c]);
   }
   if(ph==="num"&&pr.num&&pr.num.q===qid&&!G.answers[pl.key]){ const v=Number(pr.num.v); if(isFinite(v)) G.answers[pl.key]={v,t:now-q.start}; }
-  if(ph==="ord"&&pr.ord&&pr.ord.q===qid&&!G.answers[pl.key]&&validPerm(pr.ord.a)){ G.answers[pl.key]={a:pr.ord.a.slice(),t:now-q.start}; SFX.play("click"); }
-  if(ph==="mat"&&pr.mat&&pr.mat.q===qid&&!G.answers[pl.key]&&validPerm(pr.mat.a)){ G.answers[pl.key]={a:pr.mat.a.slice(),t:now-q.start}; SFX.play("click"); }
+  if(ph==="ord"&&pr.ord&&pr.ord.q===qid&&!G.answers[pl.key]&&validPerm(pr.ord.a)){ G.answers[pl.key]={a:pr.ord.a.slice(),t:tOf(pr.ord.ms,now-q.start)}; SFX.play("click"); }
+  if(ph==="mat"&&pr.mat&&pr.mat.q===qid&&!G.answers[pl.key]&&validPerm(pr.mat.a)){ G.answers[pl.key]={a:pr.mat.a.slice(),t:tOf(pr.mat.ms,now-q.start)}; SFX.play("click"); }
   if(ph==="vote"&&pr.vote&&pr.vote.q===qid&&!G.answers[pl.key]&&G.players[pr.vote.t]&&pr.vote.t!==pl.key) G.answers[pl.key]={to:pr.vote.t};
   if(ph==="finalbet"&&pl.key===G.leader&&pr.bet&&pr.bet.r===G.round&&!G.betLocked) lockBet(+pr.bet.v||0);
 }
@@ -843,6 +888,11 @@ function timeLeft(){
 }
 function hostTick(){
   const now=Date.now(), ph=G.phase;
+  if(ph!==G.lastPhase){ G.lastPhase=ph; G.phaseAt=now; G.autoAt=G.auto&&!G.paused&&AUTO[ph]?now+AUTO[ph]:0; if(G.autoAt) push(); }
+  if(G.autoAt&&!G.paused&&now>=G.autoAt){ G.autoAt=0; autoAdvance(); return; }
+  if(!G.paused&&ph==="pick"&&now-G.phaseAt>PICK_TIMEOUT){ const free=PK().board.filter(b=>!G.used[b.id]); if(free.length){ startQuestion(free[rnd(free.length)].id,pickerKey()); return; } }
+  if(!G.paused&&ph==="finalbet"&&!G.betLocked&&now-G.phaseAt>BET_TIMEOUT){ lockBet(Math.round(maxBet()/2/50)*50); return; }
+  const cd=document.getElementById("autocd"); if(cd) cd.textContent=G.autoAt&&!G.paused?" ("+Math.max(0,Math.ceil((G.autoAt-now)/1000))+")":"";
   if((TIMED[ph]||ph==="buzz")&&G.q){
     const left=timeLeft();
     const el=document.getElementById("timer"); if(el) el.style.width=(left/G.q.dur*100)+"%";
@@ -867,7 +917,16 @@ function hostTick(){
 }
 
 /* ---- sending ---- */
-function push(){ if(pushT) return; pushT=setTimeout(()=>{pushT=null;doEmit();},60); }
+// Sender maks ca. 3 ganger i sekundet, og bare når noe faktisk er endret (pluss et hjerteslag hvert 3. sekund).
+let lastEmitAt=0,lastEmitSig="";
+let lastEmitPhase="";
+function push(){
+  const phaseChange=G.phase+"|"+(G.q?G.q.id:"")!==lastEmitPhase;
+  if(phaseChange){ if(pushT){ clearTimeout(pushT); pushT=null; } pushT=setTimeout(()=>{pushT=null;doEmit();},15); return; } // nytt spørsmål/fase: send med en gang
+  if(pushT) return;
+  const gap=TIMED[G.phase]?1000:340, wait=Math.max(40,gap-(Date.now()-lastEmitAt));
+  pushT=setTimeout(()=>{pushT=null;doEmit();},wait);
+}
 function publicState(){
   const ph=G.phase, q=G.q, L=curLesson();
   const kv={};
@@ -883,7 +942,7 @@ function publicState(){
   }
   const rev=["reveal","finalreveal","buzzrev","numrev","voterev","fastrev","ordrev","matrev"].includes(ph);
   return {
-    v:++seq, ph, r:G.round, pack:curPack,
+    v:++seq, ph, r:G.round, pack:curPack, ctl:ctlKey(), au:G.autoAt&&!G.paused?Math.max(0,G.autoAt-Date.now()):0, pa:G.paused?1:0, pt:ph==="pick"?Math.max(0,PICK_TIMEOUT-(Date.now()-G.phaseAt)):0,
     pl:G.order.map(k=>{const p=G.players[k];return [k,p.name,p.emoji,p.score,(p.used.kikk?1:0)|(p.used.kopi?2:0)|(p.used.redd?4:0),G.answers[k]?1:0,online(p)?1:0,p.esel||0];}),
     pk:ph==="pick"?pickerKey():null,
     used:Object.keys(G.used),
@@ -899,9 +958,14 @@ function publicState(){
     kv, ld:G.leader, bet:G.bet, bl:G.betLocked, mb:maxBet()
   };
 }
-function doEmit(){
+function doEmit(force){
   if(!hostRoom) return;
-  hostRoom.emit("state",publicState()).then(()=>{ if(emitErr){emitErr="";renderHost();} }).catch(e=>{
+  const st=publicState();
+  const sig=JSON.stringify(Object.assign({},st,{v:0,au:0,q:st.q?Object.assign({},st.q,{left:0}):null}));
+  if(!force&&sig===lastEmitSig) return;
+  lastEmitSig=sig; lastEmitAt=Date.now(); lastEmitPhase=G.phase+"|"+(G.q?G.q.id:"");
+  saveGame();
+  hostRoom.emit("state",st).then(()=>{ if(emitErr){emitErr="";renderHost();} }).catch(e=>{
     if(e&&e.code==="not_permitted"&&!emitErr){ emitErr="Bare eieren av siden (eller en med redigeringstilgang) kan være vert. Telefonene får ikke oppdateringer herfra."; renderHost(); }
   });
 }
@@ -926,7 +990,10 @@ function onHostClick(e){
   else if(a==="again") return startGame();
   else if(a==="end"){ G.phase="end"; SFX.play("fanfare"); }
   else if(a==="mute") SFX.toggle();
-  else if(a==="lobby") G.phase="lobby";
+  else if(a==="unlock"){ SFX.ensure(); setTimeout(renderHost,250); }
+  else if(a==="pause") return hostCmd({c:"pause"});
+  else if(a==="auto"){ G.auto=!G.auto; G.autoAt=0; }
+  else if(a==="lobby"){ G.phase="lobby"; try{ sessionStorage.removeItem("5b-game"); }catch(e){} }
   renderHost(); push();
 }
 
@@ -947,6 +1014,7 @@ function deskHTML(k,opts){
   if(ph==="pick"&&pickerKey()===k){ tag="Velger fag…"; hl=true; }
   if(ph==="question"&&G.target===k){ tag="🎯 Spiller om ×2"; hl=true; }
   if(G.leader===k&&["finalbet","finalq","finalreveal","end"].includes(ph)) crown=`<span class="crown">👑</span>`;
+  else if(ph==="lobby"&&ctlKey()===k) crown=`<span class="crown" title="Klassekontakt">🎖️</span>`;
   const jk=((ph==="question"||ph==="reveal")?(j.kikk?"👀":"")+(j.kopi?"📝":"")+(j.redd?"🛟":""):"")+(PK().esel&&p.esel?" 🫏×"+p.esel:"");
   const rm=opts&&opts.lobby&&(p.bot||!p.peer)?`<button class="x" data-act="rm" data-k="${esc(k)}" title="Fjern">✕</button>`:"";
   return `<div class="desk ${online(p)?"":"off"} ${hl?"hl":""}">${crown}${rm}${bdg}
@@ -962,10 +1030,11 @@ function timerHTML(){ return `<div class="timer ${G.bh?"paused":""}"><i id="time
 function permRank(){
   return `<div class="rank" style="margin-top:16px">${G.extra.map(([k,n,t,d])=>{const p=G.players[k];return `<div class="row ${n===4?"top":""}"><span>${n===4?"✓":n+"/4"}</span><b>${esc(p.emoji+" "+p.name)}</b><span>${secs(t)}</span><span class="pts">${fmt(d)||"0"}</span></div>`;}).join("")||`<p class="center">Ingen leverte 🙈</p>`}</div>`;
 }
+function pauseBtn(){ return G.auto?`<button class="btn ghost" data-act="pause">${G.paused?"▶ Fortsett autopilot":"⏸ Pause"}</button>`:""; }
 function nextBtn(){
   const last=lessonDone(), lastLesson=G.li>=G.plan.length-1;
   const label=!last?"Neste ▶":lastLesson?"Til finalen 👑":"🔔 Ringeklokka – neste time ▶";
-  return `<button class="btn go" data-act="next" data-primary>${label}</button>`;
+  return `<button class="btn go" data-act="next" data-primary>${label}<span id="autocd"></span></button>${pauseBtn()}`;
 }
 function renderHost(){
   if(mode!=="host") return;
@@ -981,6 +1050,7 @@ function renderHost(){
         <div class="plan-pick"><h3>Dagens timeplan <span class="small">(trykk for å slå av og på)</span></h3><div class="chips">
           ${ORDER.map(id=>{const L=LESSONS[id];return `<button class="tog ${G.enabled[id]?"on":""}" data-act="tog" data-l="${id}">${L.icon} ${esc(L.title)}</button>`;}).join("")}
           <span class="tog on" style="cursor:default">👑 Finale</span></div>
+          <div class="chips" style="margin-top:10px"><button class="tog ${G.auto?"on":""}" data-act="auto">🤖 Autopilot ${G.auto?"på":"av"}</button><span class="small" style="align-self:center">Går videre av seg selv etter hver runde. Klassekontakten (første som blir med) kan også styre spillet fra mobilen.</span></div>
           <button class="linkbtn" data-act="resetmem">Nullstill hvilke spørsmål som er brukt</button></div>
         <h2 class="class-title chalk">Klassen</h2>
         ${G.order.length?`<div class="desks big">${G.order.map(k=>deskHTML(k,{lobby:true})).join("")}</div>`:`<div class="empty">Ingen elever ennå. Skann koden, eller legg til en testbot for å prøve alene.</div>`}
@@ -992,7 +1062,7 @@ function renderHost(){
       +`<div class="tp"><span class="t">${TIMES[G.plan.length]||"13:00"}</span><span>👑</span><span>Finalen</span></div>`;
     main=`<div class="intro"><div class="timeplan"><h3>Timeplan · 5B</h3>${rows}</div>
       <div class="lesson"><div class="icon">${L.icon}</div><h2 class="chalk">${G.li+1}. time: ${esc(L.title)}</h2><div class="sub">${esc(L.sub)}</div><div class="rules">${esc(L.rules)}</div></div></div>`;
-    ctrl=`<button class="btn go" data-act="lesson" data-primary>Start timen ▶</button>`;
+    ctrl=`<button class="btn go" data-act="lesson" data-primary>Start timen ▶<span id="autocd"></span></button>${pauseBtn()}`;
   } else if(ph==="pick"){
     const pk=G.players[pickerKey()];
     let rows="";
@@ -1015,7 +1085,7 @@ function renderHost(){
     }
     if(!rev) ctrl=`<button class="btn ghost" data-act="reveal">Vis svaret nå</button>`;
     else if(ph==="reveal"||ph==="fastrev") ctrl=nextBtn();
-    else ctrl=`<button class="btn go" data-act="end" data-primary>Se vinnerne 🏆</button>`;
+    else ctrl=`<button class="btn go" data-act="end" data-primary>Se vinnerne 🏆<span id="autocd"></span></button>`;
   } else if(ph==="buzz"||ph==="buzzrev"){
     const q=G.q;
     main=`<div class="qhead">${lessonChip()}</div><div class="qtext">${esc(q.text)}</div>`;
@@ -1089,7 +1159,7 @@ function renderHost(){
   }
   const showDesks=!["lobby","end","intro"].includes(ph);
   $app.innerHTML=`<div class="tv">
-    <div class="tv-top"><div class="logo chalk">Tilbake til 5B</div>${emitErr?`<span class="warn">${esc(emitErr)}</span>`:""}<span style="display:flex;gap:8px;align-items:center"><button class="status" data-act="mute" title="Lyd av/på" style="cursor:pointer;color:var(--chalk)">${SFX.muted()?"🔇 Lyd av":"🔊 Lyd på"}</button>${hostStatus()}</span></div>
+    <div class="tv-top"><div class="logo chalk">Tilbake til 5B</div>${emitErr?`<span class="warn">${esc(emitErr)}</span>`:""}<span style="display:flex;gap:8px;align-items:center">${SFX.needsTap()?`<button class="status" data-act="unlock" style="cursor:pointer;color:#3a2a00;background:var(--yellow)">👆 Trykk for lyd</button>`:`<button class="status" data-act="mute" title="Lyd av/på" style="cursor:pointer;color:var(--chalk)">${SFX.muted()?"🔇 Lyd av":"🔊 Lyd på"}</button>`}${hostStatus()}</span></div>
     <main class="tv-main">${main}</main>
     ${showDesks?`<div class="desks">${G.order.map(k=>deskHTML(k)).join("")}</div>`:""}
     <div class="tv-controls">${ctrl}</div></div>`;
@@ -1151,7 +1221,9 @@ function startPlayer(){
     if(P.S.ph==="buzz"&&P.S.bh) return;
     el.style.width=(Math.max(0,P.deadline-Date.now())/P.S.q.d*100)+"%";
   },250);
-  setInterval(()=>{ if(P.joined&&!P.S) renderPlayer(); },3000);
+  setInterval(()=>{ if(P.joined&&(!P.S||Date.now()-(P.lastStateAt||0)>8000)) renderPlayer(); },3000);
+  setInterval(()=>{ const el=document.getElementById("pcd"); if(el) el.textContent=P.autoDeadline?" ("+Math.max(0,Math.ceil((P.autoDeadline-Date.now())/1000))+")":"";
+    const pk=document.getElementById("pickcd"); if(pk&&P.pickDeadline) pk.textContent=Math.max(0,Math.ceil((P.pickDeadline-Date.now())/1000))+" sek igjen – ellers trekkes et felt for deg"; },500);
 }
 function connectPlayer(){
   if(P.connecting) return; P.connecting=true; P.roomState="connecting";
@@ -1163,7 +1235,8 @@ function connectPlayer(){
       const S=m.data; if(!S||typeof S!=="object"||!Array.isArray(S.pl)) return;
       if(P.S&&S.v<P.S.v&&P.S.v-S.v<1000) return;
       const prevPh=P.S?P.S.ph:null;
-      P.S=S;
+      P.S=S; P.lastStateAt=Date.now();
+      P.autoDeadline=S.au?Date.now()+S.au:0; P.pickDeadline=S.pt?Date.now()+S.pt:0;
       if(S.pack&&PACKS[S.pack]) curPack=S.pack;
       if(S.ph!==prevPh){
         const mk=keyOf(P.name), r=S.res&&S.res[mk];
@@ -1171,7 +1244,7 @@ function connectPlayer(){
         if(S.ph==="pick"&&S.pk===mk) SFX.play("pop");
       }
       const qid=S.q?S.q.id:null;
-      if(qid&&qid!==P.curQ){ P.curQ=qid; P.myAns=null; P.sheet=null; P.kikk=null; P.copy=null; P.redd=false; P.bzN=0; P.num=null; P.numDraft=""; P.vote=null; P.showOpts=false; P.bcSent=false; P.ordSel=[]; P.matSel=null; P.matMap={}; P.permSent=false; }
+      if(qid&&qid!==P.curQ){ P.curQ=qid; P.qAt=Date.now()-Math.max(0,(S.q.d||0)-(S.q.left||0)); P.myAns=null; P.sheet=null; P.kikk=null; P.copy=null; P.redd=false; P.bzN=0; P.num=null; P.numDraft=""; P.vote=null; P.showOpts=false; P.bcSent=false; P.ordSel=[]; P.matSel=null; P.matMap={}; P.permSent=false; }
       if(S.r!==P.lastR){ P.lastR=S.r; P.pickCell=null; P.sendOpen=false; }
       if(S.q) P.deadline=Date.now()+S.q.left;
       P.ansDeadline=Date.now()+(S.al||0);
@@ -1181,6 +1254,7 @@ function connectPlayer(){
       if(sig===P.sig) return; P.sig=sig;
       if(P.joined) renderPlayer();
     },()=>{ P.roomState="none"; if(P.joined) renderPlayer(); });
+    r.onConnection(c=>{ P.conn=c; if(!c){ P.connLostAt=Date.now(); setTimeout(()=>{ if(!P.conn) renderPlayer(); },1600); } else renderPlayer(); });
     if(P.joined) r.presence({n:P.name,e:P.emoji}).catch(()=>{});
   });
 }
@@ -1197,6 +1271,7 @@ function renderJoin(){
   document.getElementById("nm").addEventListener("keydown",e=>{ if(e.key==="Enter") doJoin(); });
 }
 function doJoin(){
+  keepAwake();
   const v=(document.getElementById("nm").value||"").trim().slice(0,16);
   if(USE_SUPA){
     const c=((document.getElementById("rc")||{}).value||"").replace(/\D/g,"").slice(0,6);
@@ -1223,6 +1298,7 @@ function onPlayerClick(e){
   const a=b.dataset.act, S=P.S;
   if(a==="emo"){ P.emoji=b.dataset.e; document.querySelectorAll(".emojis button").forEach(x=>x.classList.toggle("on",x.dataset.e===P.emoji)); return; }
   if(a==="join") return doJoin();
+  if(a==="cmd"){ sendP({cmd:{n:Date.now(),c:b.dataset.c,p:b.dataset.p||null}}); SFX.play("click"); P.cmdAt=Date.now(); return; }
   if(a==="rename"){ P.joined=false; renderJoin(); return; }
   if(a==="pmute"){ SFX.toggle(); renderPlayer(); return; }
   if(!S) return;
@@ -1230,7 +1306,7 @@ function onPlayerClick(e){
   else if(a==="punpick"){ P.pickCell=null; P.sendOpen=false; }
   else if(a==="psend"){ P.sendOpen=!P.sendOpen; }
   else if(a==="pick"&&S.ph==="pick"&&P.picked!==S.r&&P.pickCell){ P.picked=S.r; sendP({pick:{c:P.pickCell,r:S.r,to:b.dataset.to||null}}); P.pickCell=null; }
-  else if(a==="ans"&&S.q&&P.myAns===null&&!P.copy){ P.myAns=+b.dataset.i; P.sheet=null; sendP({a:{q:S.q.id,c:P.myAns}}); SFX.play("lock"); }
+  else if(a==="ans"&&S.q&&P.myAns===null&&!P.copy){ P.myAns=+b.dataset.i; P.sheet=null; sendP({a:{q:S.q.id,c:P.myAns,ms:Date.now()-P.qAt}}); SFX.play("lock"); }
   else if(a==="sheet"){ P.sheet=P.sheet===b.dataset.s?null:b.dataset.s; }
   else if(a==="kikk"&&S.q){ P.kikk=b.dataset.k; P.sheet=null; sendP({kk:{q:S.q.id,t:P.kikk}}); }
   else if(a==="kopi"&&S.q&&P.myAns===null){ P.copy=b.dataset.k; P.sheet=null; sendP({cp:{q:S.q.id,t:P.copy}}); }
@@ -1242,13 +1318,13 @@ function onPlayerClick(e){
   else if(a==="num") return submitNum();
   else if(a==="oc"&&S.ph==="ord"&&!P.permSent){ const i=+b.dataset.i, at=P.ordSel.indexOf(i); if(at>=0) P.ordSel.splice(at,1); else if(P.ordSel.length<4){ P.ordSel.push(i); SFX.play("click"); } }
   else if(a==="oreset"){ P.ordSel=[]; }
-  else if(a==="osend"&&S.ph==="ord"&&P.ordSel.length===4&&!P.permSent){ P.permSent=true; sendP({ord:{q:S.q.id,a:P.ordSel.slice()}}); SFX.play("lock"); }
+  else if(a==="osend"&&S.ph==="ord"&&P.ordSel.length===4&&!P.permSent){ P.permSent=true; sendP({ord:{q:S.q.id,a:P.ordSel.slice(),ms:Date.now()-P.qAt}}); SFX.play("lock"); }
   else if(a==="ml"&&S.ph==="mat"&&!P.permSent){ const i=+b.dataset.i; if(P.matMap[i]!==undefined){ delete P.matMap[i]; P.matSel=i; } else P.matSel=P.matSel===i?null:i; }
   else if(a==="mr"&&S.ph==="mat"&&!P.permSent){ const r=+b.dataset.i; for(const l in P.matMap) if(P.matMap[l]===r) delete P.matMap[l];
     if(P.matSel===null){ const free=[0,1,2,3].find(l=>P.matMap[l]===undefined); if(free===undefined) return renderPlayer(); P.matSel=free; }
     P.matMap[P.matSel]=r; SFX.play("click"); const nxt=[0,1,2,3].find(l=>P.matMap[l]===undefined); P.matSel=nxt===undefined?null:nxt; }
   else if(a==="mreset"){ P.matMap={}; P.matSel=0; }
-  else if(a==="msend"&&S.ph==="mat"&&Object.keys(P.matMap).length===4&&!P.permSent){ P.permSent=true; sendP({mat:{q:S.q.id,a:[0,1,2,3].map(l=>P.matMap[l])}}); SFX.play("lock"); }
+  else if(a==="msend"&&S.ph==="mat"&&Object.keys(P.matMap).length===4&&!P.permSent){ P.permSent=true; sendP({mat:{q:S.q.id,a:[0,1,2,3].map(l=>P.matMap[l]),ms:Date.now()-P.qAt}}); SFX.play("lock"); }
   else if(a==="vote"&&S.ph==="vote"&&S.q&&!P.vote){ P.vote=b.dataset.k; sendP({vote:{q:S.q.id,t:P.vote}}); SFX.play("lock"); }
   else if(a==="bet"&&S.ph==="finalbet"&&P.betSent!==S.r){ P.betSent=S.r; sendP({bet:{v:P.bet,r:S.r}}); }
   renderPlayer();
@@ -1274,7 +1350,7 @@ function renderPlayer(){
   } else {
     const ph=S.ph, used=mine?mine[4]:0;
     if(ph==="lobby"){
-      body=`<div class="card center"><div class="res">🎒</div><h2>Du sitter i 5B!</h2><p>Vent til læreren starter skoledagen.</p>
+      body=`<div class="card center"><div class="res">🎒</div><h2>Du sitter i 5B!</h2><p>${S.ctl===me?"Du er klassekontakt 🎖️ – start spillet nedenfor når alle er med.":`Vent til ${S.ctl?esc(nameOf(S.ctl))+" (klassekontakt)":"læreren"} starter skoledagen.`}</p>
         <p><b>${PK().icon} ${esc(PK().name)}</b><br><span class="small" style="color:#5f6d77">${esc(PK().desc)}</span></p>
         <div class="mates">${S.pl.filter(e=>e[6]).map(e=>`<span>${esc(e[2]+" "+e[1])}</span>`).join("")}</div></div>
         <button class="btn ghost wide" data-act="rename">Bytt navn eller figur</button>`;
@@ -1283,7 +1359,7 @@ function renderPlayer(){
       body=`<div class="card center"><div class="res">${L.icon}</div><h2>${S.li+1}. time: ${esc(L.title)}</h2><p><b>${esc(L.sub)}</b></p><p>${esc(L.rules)}</p></div>`;
     } else if(ph==="pick"){
       if(S.pk===me&&P.picked!==S.r&&!P.pickCell){
-        body=`${chip}<div class="card"><h2>Din tur! Velg fag</h2><div class="cells">${PK().board.filter(b=>!S.used.includes(b.id)).map(b=>`<button class="cell" data-act="pcell" data-c="${b.id}">${esc(b.fag)}<span>${lvlName(b.tr)} · ${b.tr*100} p</span></button>`).join("")}</div></div>`;
+        body=`${chip}<div class="card"><h2>Din tur! Velg fag</h2><p class="small" id="pickcd" style="color:#b0602a;margin:0 0 8px"></p><div class="cells">${PK().board.filter(b=>!S.used.includes(b.id)).map(b=>`<button class="cell" data-act="pcell" data-c="${b.id}">${esc(b.fag)}<span>${lvlName(b.tr)} · ${b.tr*100} p</span></button>`).join("")}</div></div>`;
       } else if(S.pk===me&&P.picked!==S.r&&P.pickCell){
         const c=PK().board.find(b=>b.id===P.pickCell), others=S.pl.filter(e=>e[0]!==me&&e[6]);
         body=`${chip}<div class="card"><h2>${esc(c.fag)} · ${lvlName(c.tr)}</h2><p>Verdt ${c.tr*200} poeng om dobbelt – eller minus ${c.tr*100} ved feil. Hvem skal ta den?</p>
@@ -1382,7 +1458,25 @@ function renderPlayer(){
         ${isDum?`<p style="font-size:1.3rem">🫏 Du ble kåret til klassens dummeste med ${mx} eselører!</p>`:PK().esel&&mine&&mine[7]?`<p>🫏 ${mine[7]} eselører</p>`:""}</div>`;
     }
   }
-  $app.innerHTML=`<div class="phone"><div class="ph-top"><span class="me">${esc(P.emoji+" "+P.name)}</span><span style="display:flex;gap:6px;align-items:center"><button class="pts" data-act="pmute" style="color:var(--chalk)">${SFX.muted()?"🔇":"🔊"}</button><span class="pts">${mine?mine[3]:0} p${PK().esel&&mine&&mine[7]?" · 🫏"+mine[7]:""}</span></span></div>${body}</div>`;
+  let ctlBar="";
+  if(S&&S.ctl===me){
+    const ph=S.ph, btn=(c,label,cls,extra)=>`<button class="btn ${cls||"go"}" data-act="cmd" data-c="${c}" ${extra||""}>${label}</button>`;
+    if(ph==="lobby"){
+      const on=S.pl.filter(e=>e[6]).length;
+      ctlBar=`<div class="ctl"><div class="ctl-h">🎖️ Klassekontakt – du styrer spillet</div>
+        <div class="ctl-packs">${PACK_ORDER.map(id=>`<button class="tog ${id===S.pack?"on":""}" data-act="cmd" data-c="pack" data-p="${id}">${PACKS[id].icon} ${esc(PACKS[id].name)}</button>`).join("")}</div>
+        ${btn("start","▶ Start skoledagen","go wide",on?"":"disabled")}</div>`;
+    } else if(ph==="end"){ ctlBar=`<div class="ctl">${btn("start","▶ Ny skoledag","go wide")}</div>`; }
+    else if(ph==="intro"||REVEALS.includes(ph)||ph==="finalreveal"){
+      ctlBar=`<div class="ctl"><div class="row2">${btn("pause",S.pa?"▶ Fortsett":"⏸ Pause","ghost")}${btn("next",(ph==="intro"?"Start timen ▶":"Neste ▶")+`<span id="pcd">${P.autoDeadline?" ("+Math.ceil((P.autoDeadline-Date.now())/1000)+")":""}</span>`,"go")}</div></div>`;
+    } else if(["question","fast","num","vote","ord","mat","finalq"].includes(ph)){
+      ctlBar=`<div class="ctl"><button class="btn ghost wide" data-act="cmd" data-c="next">⏭ Avslutt runden nå</button></div>`;
+    }
+  }
+  const netBad=P.room&&P.conn===false&&Date.now()-(P.connLostAt||0)>1500;
+  const stale=S&&!netBad&&Date.now()-(P.lastStateAt||0)>8000;
+  const banner=netBad?`<div class="netwarn">🔄 Mistet forbindelsen – kobler til igjen …</div>`:stale?`<div class="netwarn">⏳ Venter på TV-en …</div>`:"";
+  $app.innerHTML=`<div class="phone">${banner}<div class="ph-top"><span class="me">${esc(P.emoji+" "+P.name)}</span><span style="display:flex;gap:6px;align-items:center"><button class="pts" data-act="pmute" style="color:var(--chalk)">${SFX.muted()?"🔇":"🔊"}</button><span class="pts">${mine?mine[3]:0} p${PK().esel&&mine&&mine[7]?" · 🫏"+mine[7]:""}</span></span></div>${body}${ctlBar}</div>`;
   const br=document.getElementById("betr");
   if(br) br.oninput=()=>{ P.bet=+br.value; document.getElementById("betv").textContent=P.bet+" p"; };
   const ni=document.getElementById("numin");
