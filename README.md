@@ -20,7 +20,9 @@ Hvert spill har sin egen romkode, så flere kan spille samtidig uten å havne i 
 | 🔢 Matte | Nærmest vinner |
 | ⚽ Friminutt | «Hvem i klassen …?» – stem på hverandre |
 | 🎨 Forming | Koble sammen bilder og svar |
+| 🎭 Drama | 🔥 Varm stol (gjett hva én valgte), ⚔️ Duell (hvem av to passer best) og 💞 Match (velger dere hverandre, får begge poeng) |
 | 👑 Finale | Alle satser poengene sine på ett siste spørsmål – alt kan snu |
+| 🏅 Prisutdeling | Alle stemmer frem vinnerne av tre klassepriser etter finalen (kan slås av) |
 
 Spørsmålspakker: 📚 Originalen, 🎬 Quizkveld, 🫏 Bakerste benk og 🎄 Juleavslutningen.
 

@@ -209,6 +209,19 @@ input.roomin{font-size:1.8rem;text-align:center;letter-spacing:.2em;font-weight:
 .podium{display:flex;justify-content:center;align-items:flex-end;gap:16px;margin-top:20px}
 .pod{background:var(--paper);color:var(--ink);border-radius:12px 12px 0 0;width:170px;text-align:center;padding:14px 8px}
 .pod .em{font-size:2.6rem}.pod .nm{font-family:"Gochi Hand";font-size:1.6rem}.pod .pl{font-size:2rem;font-weight:700}
+.duel{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}
+.dside{min-width:200px;border-radius:18px;padding:18px;text-align:center;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25);transition:transform .3s,opacity .3s}
+.dside .em{font-size:3.4rem;line-height:1.1}.dside .nm{font-family:"Gochi Hand";font-size:2rem}.dside .dv{font-weight:700;font-size:1.3rem}
+.dside.win{transform:scale(1.08);outline:5px solid #fff}.dside.dim{opacity:.35}
+.vs{font-size:2.6rem}
+.matches{display:grid;gap:10px;max-width:700px;margin:0 auto;width:100%}
+.mrow{display:grid;grid-template-columns:1fr 60px 1fr;align-items:center;background:var(--paper);color:var(--ink);border-radius:14px;padding:12px 16px;font-size:1.4rem;font-weight:600;animation:pop .5s ease both}
+.mrow span:last-child{text-align:right}.mrow .heart{text-align:center;font-size:2rem}
+.awards{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.award{background:var(--paper);color:var(--ink);border-radius:16px;padding:16px;min-width:220px;max-width:280px;text-align:center;box-shadow:0 6px 0 var(--wood)}
+.award .em{font-size:3rem}.award b{display:block;font-size:1.2rem;margin:4px 0}.award span{color:#5f6d77}
+.award.won{animation:pop .6s ease both;background:#ffe9a8}.award .wn{display:block;font-family:"Gochi Hand";font-size:1.7rem;color:var(--ink)}
+.chips .awt{color:var(--ink);border-color:#cfd8de;background:#eef2f4}.chips .awt.on{background:var(--yellow);border-color:var(--yellow)}
 .finals{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
 .fcard{background:var(--paper);color:var(--ink);border-radius:16px;padding:16px 18px;min-width:180px;text-align:center;box-shadow:0 8px 0 var(--wood);transition:transform .3s}
 .fcard .fpl{font-weight:700;color:#8a96a0}.fcard .em{font-size:3rem;line-height:1.1}.fcard .nm{font-family:"Gochi Hand";font-size:1.7rem}
@@ -357,7 +370,7 @@ function joinUrl(){ return location.origin+location.pathname+(ROOM_CODE?"?rom="+
 function setRoomInUrl(hash){ try{ history.replaceState(null,"",location.pathname+(ROOM_CODE?"?rom="+ROOM_CODE:"")+"#"+hash); }catch(e){} }
 const LETTERS=["A","B","C","D"], COLORS=["blue","orange","green","yellow"];
 const EMOJIS=["🦊","🐸","🐼","🦄","🐙","🐝","🦖","🐧","🐱","🐵","🦁","🐢"];
-const DUR={question:20000,finalq:30000,buzz:15000,num:25000,vote:20000,fast:10000,ord:30000,mat:30000};
+const DUR={question:20000,finalq:30000,buzz:15000,num:25000,vote:20000,fast:10000,ord:30000,mat:30000,hot:20000,duel:15000,pair:20000,awards:35000};
 const ANS_TIME=10000;
 
 /* ---------- Timeplan ---------- */
@@ -367,10 +380,11 @@ const LESSONS={
  matte:{id:"matte",title:"Matte",sub:"Nærmest vinner",icon:"🔢",n:3,rules:"Skriv inn et tall. Den som er nærmest får 300, nest nærmest 150. Treffer du blink, får du +100 ekstra."},
  fri:{id:"fri",title:"Friminutt",sub:"Hvem i klassen …?",icon:"⚽",n:3,rules:"Stem på en klassekamerat. Stemmer du som flertallet, får du 100 poeng. Den med flest stemmer blir kåret."},
  slojd:{id:"slojd",title:"Sløyd",sub:"Sett i riktig rekkefølge",icon:"🪚",n:3,rules:"Trykk på de fire kortene i den rekkefølgen du tror er riktig, og trykk «Lever». Helt riktig gir 300, og den raskeste med alt riktig får 100 ekstra. Ellers får du 50 for hvert kort som står på riktig plass."},
- forming:{id:"forming",title:"Forming",sub:"Koble sammen",icon:"🎨",n:3,rules:"Trykk på et bilde og så på svaret som hører til. Når alle fire er koblet, trykker du «Lever». 75 poeng per riktig par, og den raskeste med alle riktig får 100 ekstra."}
+ forming:{id:"forming",title:"Forming",sub:"Koble sammen",icon:"🎨",n:3,rules:"Trykk på et bilde og så på svaret som hører til. Når alle fire er koblet, trykker du «Lever». 75 poeng per riktig par, og den raskeste med alle riktig får 100 ekstra."},
+ drama:{id:"drama",title:"Drama",sub:"Varm stol, duell og match",icon:"🎭",n:3,rules:"Tre runder om hverandre: 🔥 Varm stol – gjett hva én av dere valgte. ⚔️ Duell – stem på hvem av to som passer best. 💞 Match – velg en person; velger dere hverandre, får begge poeng."}
 };
-const ORDER=["gym","board","slojd","matte","fri","forming"];
-const TIMES=["08:15","09:00","09:45","10:30","11:15","11:45","12:30","13:15"];
+const ORDER=["gym","board","slojd","matte","fri","forming","drama"];
+const TIMES=["08:15","09:00","09:45","10:30","11:15","11:45","12:30","13:15","14:00"];
 
 /* ---------- Spørsmål: se packs.js ---------- */
 const NUMWORDS={null:"0",en:"1",ett:"1","én":"1",to:"2",tre:"3",fire:"4",fem:"5",seks:"6",sju:"7",syv:"7","åtte":"8",ni:"9",ti:"10",elleve:"11",tolv:"12"};
@@ -497,7 +511,7 @@ function renderHome(){
 
 /* =================== HOST =================== */
 const G={phase:"lobby",players:{},order:[],pickerIdx:-1,used:{},round:0,q:null,answers:{},jok:{},results:null,leader:null,bet:0,betLocked:false,allDoneAt:0,pickerGoneAt:0,
-  enabled:{gym:true,board:true,slojd:true,matte:true,fri:true,forming:true},auto:true,paused:false,autoAt:0,lastPhase:null,phaseAt:0,cmdSeen:{},plan:[],li:-1,lq:0,decks:{},
+  enabled:{gym:true,board:true,slojd:true,matte:true,fri:true,forming:true,drama:true,awards:true},auto:true,paused:false,autoAt:0,lastPhase:null,phaseAt:0,cmdSeen:{},plan:[],li:-1,lq:0,decks:{},
   bh:null,bhN:0,bout:[],bzSeen:{},bzLeft:0,bzDeadline:0,ansDeadline:0,sayText:"",fasit:false,extra:null,target:null};
 let hostRoom=null,hostConn=false,roomState="connecting",emitErr="",seq=0,pushT=null;
 const BOT_NAMES=["Bot-Berit","Bot-Ole","Bot-Siri","Bot-Lars","Bot-Nora","Bot-Per"];
@@ -506,14 +520,15 @@ const BOT_NAMES=["Bot-Berit","Bot-Ole","Bot-Siri","Bot-Lars","Bot-Nora","Bot-Per
 let wakeLock=null;
 function keepAwake(){ try{ if(navigator.wakeLock&&document.visibilityState==="visible"&&!wakeLock) navigator.wakeLock.request("screen").then(l=>{ wakeLock=l; l.addEventListener("release",()=>{ wakeLock=null; }); }).catch(()=>{}); }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") keepAwake(); });
-const AUTO={intro:12000,reveal:9000,fastrev:7000,ordrev:10000,matrev:10000,numrev:9000,voterev:11000,buzzrev:8000,finalreveal:15000};
-const REVEALS=["reveal","fastrev","ordrev","matrev","numrev","voterev","buzzrev"];
+const AUTO={intro:12000,reveal:9000,fastrev:7000,ordrev:10000,matrev:10000,numrev:9000,voterev:11000,buzzrev:8000,finalreveal:15000,hotrev:9000,duelrev:8000,pairrev:11000,awardsrev:16000};
+const REVEALS=["reveal","fastrev","ordrev","matrev","numrev","voterev","buzzrev","hotrev","duelrev","pairrev"];
 const PICK_TIMEOUT=25000, BET_TIMEOUT=25000;
 const ctlKey=()=>G.order.find(k=>G.players[k]&&!G.players[k].bot&&G.players[k].peer)||null;
 function autoAdvance(){
   const ph=G.phase;
   if(ph==="intro"||REVEALS.includes(ph)) return nextItem();
-  if(ph==="finalreveal"){ G.phase="end"; SFX.play("fanfare"); renderHost(); push(); }
+  if(ph==="finalreveal") return afterFinal();
+  if(ph==="awardsrev"){ G.phase="end"; SFX.play("fanfare"); renderHost(); push(); }
 }
 function hostCmd(c){
   const ph=G.phase;
@@ -521,7 +536,8 @@ function hostCmd(c){
   if(c.c==="start"&&(ph==="lobby"||ph==="end")) return startGame();
   if(c.c==="next"){
     if(ph==="intro"||REVEALS.includes(ph)) return nextItem();
-    if(ph==="finalreveal"){ G.phase="end"; SFX.play("fanfare"); renderHost(); push(); return; }
+    if(ph==="finalreveal") return afterFinal();
+    if(ph==="awardsrev"){ G.phase="end"; SFX.play("fanfare"); renderHost(); push(); return; }
     if(TIMED[ph]) return TIMED[ph]();
   }
   if(c.c==="stop"&&ph!=="lobby"&&ph!=="end") return endGame();
@@ -624,7 +640,9 @@ function processInput(pl,pr){
   if(ph==="num"&&pr.num&&pr.num.q===qid&&!G.answers[pl.key]){ const v=Number(pr.num.v); if(isFinite(v)) G.answers[pl.key]={v,t:now-q.start}; }
   if(ph==="ord"&&pr.ord&&pr.ord.q===qid&&!G.answers[pl.key]&&validPerm(pr.ord.a)){ G.answers[pl.key]={a:pr.ord.a.slice(),t:tOf(pr.ord.ms,now-q.start)}; SFX.play("click"); }
   if(ph==="mat"&&pr.mat&&pr.mat.q===qid&&!G.answers[pl.key]&&validPerm(pr.mat.a)){ G.answers[pl.key]={a:pr.mat.a.slice(),t:tOf(pr.mat.ms,now-q.start)}; SFX.play("click"); }
-  if(ph==="vote"&&pr.vote&&pr.vote.q===qid&&!G.answers[pl.key]&&G.players[pr.vote.t]&&pr.vote.t!==pl.key) G.answers[pl.key]={to:pr.vote.t};
+  if((ph==="vote"||ph==="pair")&&pr.vote&&pr.vote.q===qid&&!G.answers[pl.key]&&G.players[pr.vote.t]&&pr.vote.t!==pl.key){ G.answers[pl.key]={to:pr.vote.t}; SFX.play("click"); }
+  if((ph==="hot"||ph==="duel")&&pr.a&&pr.a.q===qid&&!G.answers[pl.key]&&(pr.a.c===0||pr.a.c===1)){ G.answers[pl.key]={c:pr.a.c}; SFX.play("click"); }
+  if(ph==="awards"&&pr.aw&&pr.aw.q===qid&&!G.answers[pl.key]&&Array.isArray(pr.aw.a)&&pr.aw.a.length===G.q.aw.length&&pr.aw.a.every(k=>G.players[k]&&k!==pl.key)){ G.answers[pl.key]={a:pr.aw.a.slice()}; SFX.play("click"); }
   if(ph==="finalbet"&&isFinalist(pl.key)&&pr.bet&&pr.bet.r===G.round) lockBetFor(pl.key,+pr.bet.v||0);
 }
 
@@ -637,7 +655,7 @@ function startGame(){
   // NB: G.round nullstilles IKKE – runde- og spørsmåls-ID-ene må være unike på tvers av spill,
   // ellers tror telefonene at de allerede har svart/valgt/satset i det nye spillet.
   G.used={}; G.pickerIdx=-1; G.leader=null; G.li=-1; G.decks={}; G.picked={}; G.finalists=[]; G.bets={}; G.betLocked=false;
-  G.paused=false; G.autoAt=0; G.stopAsk=0; G.lastPhase=null;
+  G.paused=false; G.autoAt=0; G.stopAsk=0; G.lastPhase=null; G.hotCount={}; G.duelCount={}; G.awardsWon=null;
   resetItem(); nextLesson();
 }
 // Fjern spillere som har gått ut: i lobbyen/på pallen etter 5 s, midt i spillet etter 45 s (rom for en kort nettglipp)
@@ -681,6 +699,7 @@ function nextItem(){
   else if(L.id==="board") startPick();
   else if(L.id==="matte") startNum();
   else if(L.id==="fri") startVote();
+  else if(L.id==="drama"){ if(onlineList().length<2) return nextLesson(); [startHot,startDuel,startPair][(G.lq-1)%3](); }
 }
 
 /* ---- Fagprøven ---- */
@@ -867,6 +886,89 @@ function revealPerm(){
   renderHost(); push();
 }
 
+/* ---- Drama: varm stol, duell, match ---- */
+const DR=()=>Object.assign({},window.DRAMA||{},PK().drama||{});
+function leastUsed(counter,n){
+  const ol=onlineList().map(p=>p.key).sort(()=>Math.random()-.5);
+  ol.sort((a,b)=>(counter[a]||0)-(counter[b]||0));
+  const pick=ol.slice(0,n); for(const k of pick) counter[k]=(counter[k]||0)+1; return pick;
+}
+function botsDrama(fn){ const qid=G.q.id; for(const k of G.order){ const p=G.players[k]; if(!p.bot) continue;
+  setTimeout(()=>{ if(G.q&&G.q.id===qid&&!G.answers[k]){ const a=fn(k); if(a){ G.answers[k]=a; renderHost(); push(); } } },2000+Math.random()*6000); } }
+function startHot(){
+  G.hotCount=G.hotCount||{};
+  const hot=leastUsed(G.hotCount,1)[0], raw=draw("dhot",DR().hot), name=G.players[hot].name;
+  G.q={id:"h"+G.round,kind:"hot",text:raw[0].replace("{n}",name),opts:[raw[1],raw[2]],hot,start:Date.now(),dur:DUR.hot};
+  G.phase="hot"; SFX.play("whoosh"); botsDrama(()=>({c:rnd(2)})); renderHost(); push();
+}
+function revealHot(){
+  const q=G.q, res={}, hotA=G.answers[q.hot], hc=hotA?hotA.c:null, hp=G.players[q.hot];
+  let right=0;
+  for(const k of G.order){ if(k===q.hot) continue; const a=G.answers[k];
+    if(!a){ res[k]={d:0,t:"Svarte ikke",ok:0}; continue; }
+    const ok=hc!==null&&a.c===hc; if(ok) right++;
+    const d=ok?100:0; G.players[k].score+=d; res[k]={d,t:ok?"Du kjenner "+hp.name+"! 🔥":"Bom – "+hp.name+" valgte noe annet",ok:ok?1:0};
+  }
+  if(hp){ const d=hc===null?0:right*50; hp.score+=d; res[q.hot]={d,t:hc===null?"Du svarte ikke 🙈":right+" gjettet riktig på deg",ok:d>0?1:0}; }
+  q.correct=hc; G.results=res; G.extra={c:[0,1].map(i=>G.order.filter(k=>k!==q.hot&&G.answers[k]&&G.answers[k].c===i).length),hc,right};
+  G.phase="hotrev"; SFX.play(right?"tada":"wrong"); renderHost(); push();
+}
+function startDuel(){
+  G.duelCount=G.duelCount||{};
+  const two=leastUsed(G.duelCount,2), raw=draw("dduel",DR().duel);
+  G.q={id:"d"+G.round,kind:"duel",text:raw,duo:two,opts:two.map(k=>G.players[k].name),start:Date.now(),dur:DUR.duel};
+  G.phase="duel"; SFX.play("whoosh"); botsDrama(()=>({c:rnd(2)})); renderHost(); push();
+}
+function revealDuel(){
+  const q=G.q, res={}, c=[0,1].map(i=>G.order.filter(k=>G.answers[k]&&G.answers[k].c===i).length);
+  const win=c[0]===c[1]?-1:(c[0]>c[1]?0:1);
+  for(const k of G.order){ const a=G.answers[k];
+    if(!a){ res[k]={d:0,t:"Stemte ikke",ok:0}; continue; }
+    const d=win<0?50:(a.c===win?100:0); G.players[k].score+=d;
+    res[k]={d,t:win<0?"Uavgjort!":(a.c===win?"Stemte med flertallet":"Stemte på "+q.opts[a.c]),ok:d>0?1:0};
+  }
+  G.results=res; G.extra={c,win}; G.phase="duelrev"; SFX.play("vote"); renderHost(); push();
+}
+function startPair(){
+  const raw=draw("dmatch",DR().match);
+  G.q={id:"p"+G.round,kind:"pair",text:raw,start:Date.now(),dur:DUR.pair};
+  G.phase="pair"; SFX.play("whoosh");
+  botsDrama(k=>{ const o=G.order.filter(x=>x!==k&&online(G.players[x])); return o.length?{to:o[rnd(o.length)]}:null; });
+  renderHost(); push();
+}
+function revealPair(){
+  const res={}, matches=[], seen={};
+  for(const k of G.order){ const a=G.answers[k]; if(!a||seen[k]) continue; const b=G.answers[a.to];
+    if(b&&b.to===k){ matches.push([k,a.to]); seen[k]=seen[a.to]=true; } }
+  const cnt={}; for(const k in G.answers) cnt[G.answers[k].to]=(cnt[G.answers[k].to]||0)+1;
+  const mx=Math.max(0,...Object.values(cnt)), pop=mx>1?G.order.filter(k=>cnt[k]===mx):[];
+  for(const k of G.order){ const a=G.answers[k], m=matches.find(x=>x.includes(k));
+    const d=m?200:0; G.players[k].score+=d;
+    res[k]={d,t:m?"Match med "+G.players[m[0]===k?m[1]:m[0]].name+"! 💞":!a?"Valgte ingen":"Ingen match denne gangen 💔",ok:m?1:0};
+    if(pop.includes(k)) res[k].t+=" · mest valgt ⭐";
+  }
+  G.results=res; G.extra={m:matches,pop,mx}; G.phase="pairrev"; SFX.play(matches.length?"fanfare":"wrong"); renderHost(); push();
+}
+/* ---- Klasseprisene (etter finalen) ---- */
+function afterFinal(){
+  if(G.enabled.awards&&onlineList().length>=3) return startAwards();
+  G.phase="end"; SFX.play("fanfare"); renderHost(); push();
+}
+function startAwards(){
+  const pool=shuffled(DR().awards).slice(0,3);
+  G.round++; resetItem();
+  G.q={id:"w"+G.round,kind:"awards",text:"Klasseprisene",aw:pool,start:Date.now(),dur:DUR.awards};
+  G.phase="awards"; SFX.play("bell");
+  botsDrama(k=>{ const o=G.order.filter(x=>x!==k&&online(G.players[x])); return o.length?{a:pool.map(()=>o[rnd(o.length)])}:null; });
+  renderHost(); push();
+}
+function revealAwards(){
+  const q=G.q, won=q.aw.map((w,i)=>{ const cnt={}; for(const k in G.answers){ const t=G.answers[k].a[i]; cnt[t]=(cnt[t]||0)+1; }
+    const mx=Math.max(0,...Object.values(cnt)); return [w[0],w[1],mx?G.order.filter(k=>cnt[k]===mx):[],mx]; });
+  G.awardsWon=won; G.results={}; for(const k of G.order){ const mine=won.filter(w=>w[2].includes(k)).map(w=>w[0]+" "+w[1]); G.results[k]={d:0,t:mine.length?"Du vant: "+mine.join(", "):"Ingen pris denne gangen",ok:mine.length?1:0}; }
+  G.phase="awardsrev"; SFX.play("fanfare"); renderHost(); push();
+}
+
 /* ---- Friminutt: hvem i klassen ---- */
 function startVote(){
   const text=draw("vote",PK().vote);
@@ -941,7 +1043,7 @@ function finalReveal(){
 }
 
 /* ---- klokke ---- */
-const TIMED={question:revealMC,finalq:finalReveal,num:revealNum,vote:revealVote,fast:revealFast,ord:revealPerm,mat:revealPerm};
+const TIMED={question:revealMC,finalq:finalReveal,num:revealNum,vote:revealVote,fast:revealFast,ord:revealPerm,mat:revealPerm,hot:revealHot,duel:revealDuel,pair:revealPair,awards:revealAwards};
 function timeLeft(){
   if(!G.q) return 0;
   if(G.phase==="buzz") return G.bh?G.bzLeft:Math.max(0,G.bzDeadline-Date.now());
@@ -964,7 +1066,7 @@ function hostTick(){
   }
   if(TIMED[ph]&&G.q){
     const ol=onlineList();
-    const need=ph==="vote"?ol.filter(()=>G.order.length>1):ol;
+    const need=(ph==="vote"||ph==="pair"||ph==="awards")?ol.filter(()=>G.order.length>1):ol;
     const done=need.length>0&&need.every(p=>G.answers[p.key]);
     if(done){ if(!G.allDoneAt) G.allDoneAt=now; } else G.allDoneAt=0;
     if(timeLeft()<=0||(G.allDoneAt&&now-G.allDoneAt>(ph==="question"?1500:ph==="fast"?600:800))) TIMED[ph]();
@@ -1000,9 +1102,12 @@ function publicState(){
     if(q.kind==="num") pq.u=q.unit;
     if(q.kind==="buzz") pq.o=q.opts;
     if(q.kind==="ord"){ pq.it=q.items; pq.lo=q.lo; pq.hi=q.hi; }
+    if(q.kind==="hot"){ pq.o=q.opts; pq.hs=q.hot; }
+    if(q.kind==="duel"){ pq.o=q.opts; pq.dk=q.duo; }
+    if(q.kind==="awards"){ pq.aw=q.aw; }
     if(q.kind==="mat"){ pq.l=q.left; pq.rt=q.right; }
   }
-  const rev=["reveal","finalreveal","buzzrev","numrev","voterev","fastrev","ordrev","matrev"].includes(ph);
+  const rev=["reveal","finalreveal","buzzrev","numrev","voterev","fastrev","ordrev","matrev","hotrev","duelrev","pairrev","awardsrev"].includes(ph);
   return {
     v:++seq, ph, r:G.round, pack:curPack, ctl:ctlKey(), au:G.autoAt&&!G.paused?Math.max(0,G.autoAt-Date.now()):0, pa:G.paused?1:0, pt:ph==="pick"?Math.max(0,PICK_TIMEOUT-(Date.now()-G.phaseAt)):0,
     pl:G.order.map(k=>{const p=G.players[k];return [k,p.name,p.emoji,p.score,(p.used.kikk?1:0)|(p.used.kopi?2:0)|(p.used.redd?4:0),G.answers[k]?1:0,online(p)?1:0,p.esel||0];}),
@@ -1012,6 +1117,7 @@ function publicState(){
     q:pq,
     rc:(ph==="reveal"||ph==="finalreveal"||ph==="fastrev")?q.correct:null,
     sol:(ph==="ordrev"||ph==="matrev")?q.sol:null,
+    dx:(ph==="hotrev"||ph==="duelrev")?G.extra:ph==="pairrev"?{m:G.extra.m,pop:G.extra.pop}:(ph==="awardsrev"||ph==="end")&&G.awardsWon?{w:G.awardsWon.map(w=>[w[0],w[1],w[2]])}:null,
     fa:ph==="buzzrev"?q.ans:ph==="numrev"?nf(q.ans)+" "+q.unit:null,
     res:rev?G.results:null,
     top:ph==="voterev"?G.extra.top:null,
@@ -1059,6 +1165,7 @@ function onHostClick(e){
   else if(a==="lobby"){ G.phase="lobby"; pruneOffline(true); try{ sessionStorage.removeItem("5b-game"); }catch(e){} }
   else if(a==="stopask"){ G.stopAsk=Date.now(); setTimeout(()=>{ if(G.stopAsk&&Date.now()-G.stopAsk>=4000){ G.stopAsk=0; renderHost(); } },4100); }
   else if(a==="stop") return endGame();
+  else if(a==="afterfinal") return afterFinal();
   renderHost(); push();
 }
 
@@ -1074,9 +1181,11 @@ function deskHTML(k,opts){
   let bdg="",tag="",crown="",hl=false;
   if(TIMED[ph]) bdg=G.answers[k]?`<span class="bdg ok">Svart ✓</span>`:`<span class="bdg">Tenker…</span>`;
   if(ph==="buzz"){ if(G.bh===k){ bdg=`<span class="bdg mid">🎤 Har ordet</span>`; hl=true; } else if(G.bout.includes(k)) bdg=`<span class="bdg bad">Ute</span>`; }
-  const rev=["reveal","finalreveal","buzzrev","numrev","voterev","fastrev","ordrev","matrev"].includes(ph);
+  const rev=["reveal","finalreveal","buzzrev","numrev","voterev","fastrev","ordrev","matrev","hotrev","duelrev","pairrev","awardsrev"].includes(ph);
   if(rev&&G.results&&G.results[k]){ const r=G.results[k]; bdg=`<span class="bdg ${r.d>0||(!r.d&&r.ok)?"ok":r.d<0?"bad":"mid"}">${r.d?fmt(r.d):r.ok?"✓":"0"}</span>`; tag=r.t; }
   if(ph==="pick"&&pickerKey()===k){ tag="Velger fag…"; hl=true; }
+  if((ph==="hot"||ph==="hotrev")&&G.q&&G.q.hot===k){ tag="🔥 Varm stol"; hl=true; }
+  if((ph==="duel"||ph==="duelrev")&&G.q&&G.q.duo&&G.q.duo.includes(k)){ tag="⚔️ I duell"; hl=true; }
   if(ph==="question"&&G.target===k){ tag="🎯 Spiller om ×2"; hl=true; }
   if(["finalbet","finalq"].includes(ph)&&isFinalist(k)) crown=`<span class="crown">👑</span>`;
   else if(G.leader===k&&["finalreveal","end"].includes(ph)) crown=`<span class="crown">🏆</span>`;
@@ -1115,7 +1224,7 @@ function renderHost(){
         <div class="packs">${PACK_ORDER.map(id=>{const pk=PACKS[id],st=packStats(id);return `<button class="pack ${id===curPack?"on":""}" data-act="pack" data-p="${id}"><span class="ic">${pk.icon}</span><b>${esc(pk.name)}</b><span class="ds">${esc(pk.desc)}</span><span class="fr">${st.fresh} av ${st.tot} spørsmål nye</span></button>`;}).join("")}</div>
         <div class="plan-pick"><h3>Dagens timeplan <span class="small">(trykk for å slå av og på)</span></h3><div class="chips">
           ${ORDER.map(id=>{const L=LESSONS[id];return `<button class="tog ${G.enabled[id]?"on":""}" data-act="tog" data-l="${id}">${L.icon} ${esc(L.title)}</button>`;}).join("")}
-          <span class="tog on" style="cursor:default">👑 Finale</span></div>
+          <span class="tog on" style="cursor:default">👑 Finale</span><button class="tog ${G.enabled.awards?"on":""}" data-act="tog" data-l="awards">🏅 Prisutdeling</button></div>
           <div class="chips" style="margin-top:10px"><button class="tog ${G.auto?"on":""}" data-act="auto">🤖 Autopilot ${G.auto?"på":"av"}</button><span class="small" style="align-self:center">Går videre av seg selv etter hver runde. Klassekontakten (første som blir med) kan også styre spillet fra mobilen.</span></div>
           <button class="linkbtn" data-act="resetmem">Nullstill hvilke spørsmål som er brukt</button></div>
         <h2 class="class-title chalk">Klassen</h2>
@@ -1152,7 +1261,7 @@ function renderHost(){
     }
     if(!rev) ctrl=`<button class="btn ghost" data-act="reveal">Vis svaret nå</button>`;
     else if(ph==="reveal"||ph==="fastrev") ctrl=nextBtn();
-    else ctrl=`<button class="btn go" data-act="end" data-primary>Se vinnerne 🏆<span id="autocd"></span></button>`;
+    else ctrl=`<button class="btn go" data-act="afterfinal" data-primary>${G.enabled.awards&&onlineList().length>=3?"Til prisutdelingen 🏅":"Se vinnerne 🏆"}<span id="autocd"></span></button>`;
   } else if(ph==="buzz"||ph==="buzzrev"){
     const q=G.q;
     main=`<div class="qhead">${lessonChip()}</div><div class="qtext">${esc(q.text)}</div>`;
@@ -1199,6 +1308,38 @@ function renderHost(){
       main+=`<div class="mpairs">${q.pairs.map(([l,r],i)=>`<div class="mpair" style="animation-delay:${i*.2}s"><div class="mitem ${isPict(l)?"pict":""} ${COLORS[i]}">${art(l)}</div><span class="arr">→</span><div class="mword">${esc(r)}</div></div>`).join("")}</div>`+permRank();
       ctrl=nextBtn();
     }
+  } else if(ph==="hot"||ph==="hotrev"){
+    const q=G.q, hp=G.players[q.hot]||{emoji:"🙂",name:"?"}, rev=ph==="hotrev";
+    main=`<div class="qhead">${lessonChip()} <span class="chip tg">🔥 Varm stol</span></div>
+      <div class="holder"><div class="em">${esc(hp.emoji)}</div><div class="nm chalk">${esc(hp.name)} sitter i den varme stolen</div></div>
+      <div class="qtext" style="margin-top:6px">${esc(q.text)}</div>
+      <div class="opts">${q.opts.map((o,i)=>`<div class="opt ${COLORS[i]} ${rev?(i===q.correct?"win":"dim"):""}"><span class="lt">${LETTERS[i]}</span>${esc(o)}${rev?`<span class="cnt">${G.extra.c[i]} 👤</span>`:""}</div>`).join("")}</div>
+      ${rev?`<div class="banner ${G.extra.hc===null?"neutral":"ok"}">${G.extra.hc===null?esc(hp.name)+" svarte ikke 🙈":esc(hp.name)+" valgte «"+esc(q.opts[G.extra.hc])+"» – "+G.extra.right+" gjettet riktig"}</div>`:timerHTML()}`;
+    ctrl=rev?nextBtn():`<button class="btn ghost" data-act="reveal">Vis svaret nå</button>`;
+  } else if(ph==="duel"||ph==="duelrev"){
+    const q=G.q, A=q.duo.map(k=>G.players[k]||{emoji:"🙂",name:"?"}), rev=ph==="duelrev";
+    main=`<div class="qhead">${lessonChip()} <span class="chip tg">⚔️ Duell</span></div>
+      <div class="qtext">Hvem av ${esc(A[0].name)} og ${esc(A[1].name)} ${esc(q.text.replace(/^…\s*/,""))}</div>
+      <div class="duel">${A.map((p,i)=>`<div class="dside ${COLORS[i]} ${rev&&G.extra.win===i?"win":rev&&G.extra.win>=0?"dim":""}"><div class="em">${esc(p.emoji)}</div><div class="nm">${esc(p.name)}</div>${rev?`<div class="dv">${G.extra.c[i]} stemmer</div>`:""}</div>`).join(`<div class="vs chalk">VS</div>`)}</div>
+      ${rev?`<div class="banner ${G.extra.win<0?"neutral":"ok"}">${G.extra.win<0?"Uavgjort! 🤝":"🏅 "+esc(A[G.extra.win].name)+"!"}</div>`:timerHTML()}`;
+    ctrl=rev?nextBtn():`<button class="btn ghost" data-act="reveal">Vis resultatet nå</button>`;
+  } else if(ph==="pair"||ph==="pairrev"){
+    const q=G.q, rev=ph==="pairrev";
+    main=`<div class="qhead">${lessonChip()} <span class="chip tg">💞 Match</span></div><div class="qtext">${esc(q.text)}</div>`;
+    if(!rev){ main+=`<div class="hint">Velg i hemmelighet på telefonen. Velger dere hverandre, blir det match! 💞</div>${timerHTML()}`; ctrl=`<button class="btn ghost" data-act="reveal">Vis matchene nå</button>`; }
+    else {
+      const M=G.extra.m;
+      main+=M.length?`<div class="matches">${M.map(([a,b],i)=>`<div class="mrow" style="animation-delay:${i*.35}s"><span>${esc(G.players[a].emoji+" "+G.players[a].name)}</span><span class="heart">💞</span><span>${esc(G.players[b].emoji+" "+G.players[b].name)}</span></div>`).join("")}</div>`
+        :`<div class="banner neutral">Ingen matcher denne gangen 💔</div>`;
+      if(G.extra.pop.length) main+=`<p class="center" style="font-size:1.3rem;margin-top:12px">⭐ Mest valgt: ${G.extra.pop.map(k=>esc(G.players[k].name)).join(" og ")} (${G.extra.mx} stemmer)</p>`;
+      ctrl=nextBtn();
+    }
+  } else if(ph==="awards"||ph==="awardsrev"){
+    const q=G.q, rev=ph==="awardsrev";
+    main=`<h2 class="bigtitle chalk">🏅 Klasseprisene</h2>`;
+    if(!rev){ main+=`<div class="awards">${q.aw.map(w=>`<div class="award"><div class="em">${w[0]}</div><b>${esc(w[1])}</b><span>Stem på telefonen</span></div>`).join("")}</div>${timerHTML()}`; ctrl=`<button class="btn ghost" data-act="reveal">Del ut prisene nå</button>`; }
+    else { main+=`<div class="awards">${G.awardsWon.map((w,i)=>`<div class="award won" style="animation-delay:${i*.5}s"><div class="em">${w[0]}</div><b>${esc(w[1])}</b><span class="wn">${w[2].length?w[2].map(k=>esc(G.players[k]?G.players[k].emoji+" "+G.players[k].name:"")).join(" og "):"Ingen stemmer"}</span></div>`).join("")}</div>`;
+      ctrl=`<button class="btn go" data-act="end" data-primary>Se vinnerne 🏆<span id="autocd"></span></button>`; }
   } else if(ph==="vote"||ph==="voterev"){
     const q=G.q;
     main=`<div class="qhead">${lessonChip()}</div><div class="qtext">Hvem i klassen ${esc(q.text.replace(/^…\s*/,""))}</div>`;
@@ -1222,6 +1363,7 @@ function renderHost(){
     const ranked=G.order.map(k=>G.players[k]).sort((a,b)=>b.score-a.score);
     const pod=(p,c,n)=>p?`<div class="pod ${c}"><div class="em">${esc(p.emoji)}</div><div class="nm">${esc(p.name)}</div><div class="pl">${n}.</div><div>${p.score} p</div></div>`:"";
     main=`<h2 class="bigtitle chalk">Skoledagen er over! 🔔</h2><div class="podium">${pod(ranked[1],"p2",2)}${pod(ranked[0],"p1",1)}${pod(ranked[2],"p3",3)}</div>`;
+    if(G.awardsWon) main+=`<p class="center" style="margin-top:14px;font-size:1.1rem">${G.awardsWon.filter(w=>w[2].length).map(w=>w[0]+" "+esc(w[1])+": <b>"+w[2].map(k=>esc(G.players[k]?G.players[k].name:"")).join(" og ")+"</b>").join(" · ")}</p>`;
     if(PK().esel){ const mx=Math.max(0,...G.order.map(k=>G.players[k].esel||0)); const dum=G.order.filter(k=>mx>0&&G.players[k].esel===mx);
       if(dum.length) main+=`<div class="banner bad">🫏 Klassens dummeste: ${dum.map(k=>esc(G.players[k].emoji+" "+G.players[k].name)).join(" og ")} (${mx} eselører)</div>`; }
     ctrl=`<button class="btn go" data-act="again" data-primary>Ny skoledag ▶</button><button class="btn ghost" data-act="lobby">Tilbake til lobbyen</button>`;
@@ -1309,11 +1451,11 @@ function connectPlayer(){
       if(S.pack&&PACKS[S.pack]) curPack=S.pack;
       if(S.ph!==prevPh){
         const mk=keyOf(P.name), r=S.res&&S.res[mk];
-        if(["reveal","buzzrev","numrev","voterev","finalreveal","fastrev","ordrev","matrev"].includes(S.ph)&&r&&(r.d||r.ok||/Feil|Bommet|For sent/.test(r.t))) SFX.play(r.ok||r.d>0?"right":PK().esel&&/🫏/.test(r.t)?"esel":"oops");
+        if(["reveal","buzzrev","numrev","voterev","finalreveal","fastrev","ordrev","matrev","hotrev","duelrev","pairrev","awardsrev"].includes(S.ph)&&r&&(r.d||r.ok||/Feil|Bommet|For sent/.test(r.t))) SFX.play(r.ok||r.d>0?"right":PK().esel&&/🫏/.test(r.t)?"esel":"oops");
         if(S.ph==="pick"&&S.pk===mk) SFX.play("pop");
       }
       const qid=S.q?S.q.id:null;
-      if(qid&&qid!==P.curQ){ P.curQ=qid; P.qAt=Date.now()-Math.max(0,(S.q.d||0)-(S.q.left||0)); P.myAns=null; P.sheet=null; P.kikk=null; P.copy=null; P.redd=false; P.bzN=0; P.num=null; P.numDraft=""; P.vote=null; P.showOpts=false; P.bcSent=false; P.ordSel=[]; P.matSel=null; P.matMap={}; P.permSent=false; }
+      if(qid&&qid!==P.curQ){ P.curQ=qid; P.qAt=Date.now()-Math.max(0,(S.q.d||0)-(S.q.left||0)); P.myAns=null; P.sheet=null; P.kikk=null; P.copy=null; P.redd=false; P.bzN=0; P.num=null; P.numDraft=""; P.vote=null; P.showOpts=false; P.bcSent=false; P.ordSel=[]; P.matSel=null; P.matMap={}; P.permSent=false; P.awSel={}; }
       if(S.r!==P.lastR){ P.lastR=S.r; P.pickCell=null; P.sendOpen=false; }
       if(S.q) P.deadline=Date.now()+S.q.left;
       P.ansDeadline=Date.now()+(S.al||0);
@@ -1396,7 +1538,10 @@ function onPlayerClick(e){
     P.matMap[P.matSel]=r; SFX.play("click"); const nxt=[0,1,2,3].find(l=>P.matMap[l]===undefined); P.matSel=nxt===undefined?null:nxt; }
   else if(a==="mreset"){ P.matMap={}; P.matSel=0; }
   else if(a==="msend"&&S.ph==="mat"&&Object.keys(P.matMap).length===4&&!P.permSent){ P.permSent=true; sendP({mat:{q:S.q.id,a:[0,1,2,3].map(l=>P.matMap[l]),ms:Date.now()-P.qAt}}); SFX.play("lock"); }
-  else if(a==="vote"&&S.ph==="vote"&&S.q&&!P.vote){ P.vote=b.dataset.k; sendP({vote:{q:S.q.id,t:P.vote}}); SFX.play("lock"); }
+  else if(a==="dans"&&(S.ph==="hot"||S.ph==="duel")&&S.q&&P.myAns===null){ P.myAns=+b.dataset.i; sendP({a:{q:S.q.id,c:P.myAns}}); SFX.play("lock"); }
+  else if(a==="aws"&&S.ph==="awards"&&!P.permSent){ P.awSel=P.awSel||{}; P.awSel[+b.dataset.i]=b.dataset.k; }
+  else if(a==="awsend"&&S.ph==="awards"&&!P.permSent&&S.q.aw.every((w,i)=>P.awSel&&P.awSel[i])){ P.permSent=true; sendP({aw:{q:S.q.id,a:S.q.aw.map((w,i)=>P.awSel[i])}}); SFX.play("lock"); }
+  else if(a==="vote"&&(S.ph==="vote"||S.ph==="pair")&&S.q&&!P.vote){ P.vote=b.dataset.k; sendP({vote:{q:S.q.id,t:P.vote}}); SFX.play("lock"); }
   else if(a==="bet"&&S.ph==="finalbet"&&P.betSent!==S.r){ P.betSent=S.r; sendP({bet:{v:P.bet,r:S.r}}); }
   renderPlayer();
 }
@@ -1506,6 +1651,37 @@ function renderPlayer(){
       const q=S.q; body=`${chip}`+resultCard(S,me,`<div class="sheet" style="text-align:left;margin-top:8px">${S.sol.map((ri,li)=>`<div class="solrow"><span class="sart">${art(q.l[li])}</span> → ${esc(q.rt[ri])}</div>`).join("")}</div>`);
     } else if(ph==="numrev"){
       body=`${chip}`+resultCard(S,me,`<p>Fasit: <b>${esc(S.fa)}</b></p>`);
+    } else if(ph==="hot"){
+      const q=S.q, isHot=q.hs===me, locked=P.myAns!==null||(mine&&mine[5]);
+      body=`${chip}<div class="ptimer"><i id="ptimer"></i></div>
+        ${isHot?`<div class="notice">🔥 Du sitter i den varme stolen! Hva ville DU valgt?</div>`:`<p class="center small" style="margin:0">Hva tror du ${esc(nameOf(q.hs))} valgte?</p>`}
+        <div class="pq">${esc(q.t)}</div>
+        <div class="pbtns">${q.o.map((o,i)=>`<button class="pbtn ${COLORS[i]} ${locked?(P.myAns===i?"sel":"dim"):""}" data-act="dans" data-i="${i}" ${locked?"disabled":""}><span class="lt">${LETTERS[i]}</span>${esc(o)}</button>`).join("")}</div>
+        ${locked?`<p class="center">Svaret er låst 🔒</p>`:""}`;
+    } else if(ph==="duel"){
+      const q=S.q, locked=P.myAns!==null||(mine&&mine[5]);
+      body=`${chip}<div class="ptimer"><i id="ptimer"></i></div><div class="notice">⚔️ Duell</div>
+        <div class="pq">Hvem av ${esc(q.o[0])} og ${esc(q.o[1])} ${esc(q.t.replace(/^…\s*/,""))}</div>
+        <div class="pbtns">${q.dk.map((k,i)=>`<button class="pbtn ${COLORS[i]} ${locked?(P.myAns===i?"sel":"dim"):""}" data-act="dans" data-i="${i}" ${locked?"disabled":""}><span class="lt">${esc((S.pl.find(e=>e[0]===k)||[,,"🙂"])[2])}</span>${esc(q.o[i])}${k===me?" (deg)":""}</button>`).join("")}</div>
+        ${locked?`<p class="center">Stemmen er levert 🗳️</p>`:""}`;
+    } else if(ph==="pair"){
+      const others=S.pl.filter(e=>e[0]!==me&&e[6]);
+      body=`${chip}<div class="ptimer"><i id="ptimer"></i></div><div class="notice">💞 Match – velg i hemmelighet</div><div class="pq">${esc(S.q.t)}</div>
+        <div class="card"><div class="sheet">${others.map(e=>`<button data-act="vote" data-k="${esc(e[0])}" class="${P.vote===e[0]?"sel":""}" ${P.vote?"disabled":""}>${esc(e[2]+" "+e[1])}</button>`).join("")||"<p>Ingen å velge ennå.</p>"}</div></div>
+        ${P.vote?`<p class="center">Valget er hemmelig 🤫</p>`:""}`;
+    } else if(ph==="awards"){
+      const q=S.q, others=S.pl.filter(e=>e[0]!==me&&e[6]), done=P.permSent||(mine&&mine[5]);
+      P.awSel=P.awSel||{};
+      body=`<div class="ptimer"><i id="ptimer"></i></div><div class="notice">🏅 Klasseprisene – stem i hver kategori</div>
+        ${q.aw.map((w,i)=>`<div class="card"><h2 style="font-size:1.3rem">${w[0]} ${esc(w[1])}</h2><div class="chips">${others.map(e=>`<button class="tog awt ${P.awSel[i]===e[0]?"on":""}" data-act="aws" data-i="${i}" data-k="${esc(e[0])}" ${done?"disabled":""}>${esc(e[2]+" "+e[1])}</button>`).join("")}</div></div>`).join("")}
+        ${done?`<p class="center">Stemmene er levert 🗳️</p>`:`<button class="btn go wide" data-act="awsend" ${q.aw.every((w,i)=>P.awSel[i])?"":"disabled"}>Lever stemmene ✓</button>`}`;
+    } else if(ph==="hotrev"||ph==="duelrev"||ph==="pairrev"||ph==="awardsrev"){
+      let extra="";
+      if(ph==="hotrev"&&S.dx) extra=S.dx.hc===null?"":`<p>${esc(nameOf(S.q.hs))} valgte <b>${esc(S.q.o[S.dx.hc])}</b></p>`;
+      if(ph==="duelrev"&&S.dx) extra=`<p>${S.dx.win<0?"Uavgjort":"Flertallet valgte <b>"+esc(S.q.o[S.dx.win])+"</b>"} (${S.dx.c[0]}–${S.dx.c[1]})</p>`;
+      if(ph==="pairrev"&&S.dx) extra=S.dx.m.length?`<p>${S.dx.m.map(m=>esc(nameOf(m[0]))+" 💞 "+esc(nameOf(m[1]))).join("<br>")}</p>`:"<p>Ingen matcher denne gangen 💔</p>";
+      if(ph==="awardsrev"&&S.dx) extra=`<p>${S.dx.w.map(w=>w[0]+" "+esc(w[1])+": <b>"+(w[2].map(k=>esc(nameOf(k))).join(" og ")||"–")+"</b>").join("<br>")}</p>`;
+      body=(ph==="awardsrev"?"":chip)+resultCard(S,me,extra);
     } else if(ph==="vote"){
       const others=S.pl.filter(e=>e[0]!==me);
       body=`${chip}<div class="ptimer"><i id="ptimer"></i></div><div class="pq">Hvem i klassen ${esc(S.q.t.replace(/^…\s*/,""))}</div>
@@ -1530,6 +1706,7 @@ function renderPlayer(){
       const ranked=S.pl.slice().sort((a,b)=>b[3]-a[3]); const place=ranked.findIndex(e=>e[0]===me)+1;
       const mx=Math.max(0,...S.pl.map(e=>e[7]||0)), isDum=PK().esel&&mx>0&&mine&&mine[7]===mx;
       body=`<div class="card center"><div class="res">${place===1?"🏆":place===2?"🥈":place===3?"🥉":"🔔"}</div><h2>${place?place+". plass":"Skoledagen er over"}</h2><p>${mine?mine[3]+" poeng":""}</p>
+        ${S.dx&&S.dx.w?`<p>${S.dx.w.filter(w=>w[2].includes(me)).map(w=>w[0]+" Du vant «"+esc(w[1])+"»!").join("<br>")}</p>`:""}
         ${isDum?`<p style="font-size:1.3rem">🫏 Du ble kåret til klassens dummeste med ${mx} eselører!</p>`:PK().esel&&mine&&mine[7]?`<p>🫏 ${mine[7]} eselører</p>`:""}</div>`;
     }
   }
@@ -1544,7 +1721,7 @@ function renderPlayer(){
     } else if(ph==="end"){ ctlBar=`<div class="ctl"><div class="row2">${btn("lobby","Til lobbyen","ghost")}${btn("start","▶ Ny skoledag","go")}</div></div>`; }
     else if(ph==="intro"||REVEALS.includes(ph)||ph==="finalreveal"){
       ctlBar=`<div class="ctl"><div class="row2">${btn("pause",S.pa?"▶ Fortsett":"⏸ Pause","ghost")}${btn("next",(ph==="intro"?"Start timen ▶":"Neste ▶")+`<span id="pcd">${P.autoDeadline?" ("+Math.ceil((P.autoDeadline-Date.now())/1000)+")":""}</span>`,"go")}</div></div>`;
-    } else if(["question","fast","num","vote","ord","mat","finalq"].includes(ph)){
+    } else if(["question","fast","num","vote","ord","mat","finalq","hot","duel","pair","awards"].includes(ph)){
       ctlBar=`<div class="ctl"><button class="btn ghost wide" data-act="cmd" data-c="next">⏭ Avslutt runden nå</button></div>`;
     }
     if(ph!=="lobby"&&ph!=="end"){

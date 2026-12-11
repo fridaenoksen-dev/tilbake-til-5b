@@ -423,3 +423,61 @@ P.jul.match=[
  ["Koble flagget til landet",[["flag:is","Island"],["flag:no","Norge"],["flag:dk","Danmark"],["flag:se","Sverige"]]]
 ];
 })(window.PACKS);
+
+/* ======================= DRAMA og PRISUTDELING (felles for alle pakker) =======================
+ * hot:    Varm stol – [spørsmål med {n} for navnet, alternativ A, alternativ B]
+ * duel:   Duell – «Hvem av {a} og {b} …»-slutten
+ * match:  Match – spørsmål der alle velger én person
+ * awards: Klasseprisene – [ikon, prisnavn]
+ * En pakke kan ha egne lister i P.<pakke>.drama = {hot:[…], duel:[…], …}; ellers brukes disse.
+ */
+window.DRAMA = {
+  hot: [
+    ["Hva ville {n} valgt?","Hytta på fjellet","Syden"],
+    ["Hva ville {n} heller gjort en fredagskveld?","Gått på fest","Sofa og serie"],
+    ["Hva er {n} mest?","A-menneske","B-menneske"],
+    ["Hva ville {n} valgt?","Pizza","Taco"],
+    ["Hva ville {n} heller gjort?","Hoppet i fallskjerm","Svømt med haier"],
+    ["Hva ville {n} valgt til julemiddag?","Ribbe","Pinnekjøtt"],
+    ["Når pakker {n} kofferten?","Kvelden før","En uke i forveien"],
+    ["Hva ville {n} valgt?","Kino","Konsert"],
+    ["Hva ville {n} heller vært?","Superrik","Superkjendis"],
+    ["Hva klarer {n} seg lettest uten i en måned?","Mobilen","Kaffe"],
+    ["Hva ville {n} valgt?","Hund","Katt"],
+    ["Når kjøper {n} julegaver?","I god tid","På lillejulaften"]
+  ],
+  duel: [
+    "… ville vunnet en dansekonkurranse?",
+    "… ville overlevd lengst på en øde øy?",
+    "… ville blitt best som programleder?",
+    "… ville kommet for sent til sitt eget bryllup?",
+    "… ville vunnet en spisekonkurranse?",
+    "… har mest konkurranseinstinkt?",
+    "… ville klart seg best i Farmen?",
+    "… tar flest selfies på ferie?",
+    "… synger best i dusjen?",
+    "… ville vært den beste læreren?",
+    "… ville gått seg vill på IKEA?",
+    "… ville vunnet Skal vi danse?"
+  ],
+  match: [
+    "Hvem vil du dele rom med på klassetur?",
+    "Hvem vil du ha som makker i et escape room?",
+    "Hvem vil du sitte ved siden av på en langflytur?",
+    "Hvem vil du ha med deg på en øde øy?",
+    "Hvem ringer du hvis du trenger skyss klokka tre om natta?",
+    "Hvem vil du ha på laget ditt i en quiz?",
+    "Hvem vil du lage julemiddag sammen med?",
+    "Hvem vil du dra på roadtrip med?"
+  ],
+  awards: [
+    ["🤡","Klassens klovn"],
+    ["🎤","Mest sannsynlig å bli kjendis"],
+    ["☀️","Klassens solstråle"],
+    ["⏰","Kommer mest sannsynlig for sent"],
+    ["🧠","Klassens professor"],
+    ["🕺","Festens midtpunkt"],
+    ["🤝","Den alle kan stole på"],
+    ["🎄","Mest juleglad"]
+  ]
+};
