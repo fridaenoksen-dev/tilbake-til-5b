@@ -549,7 +549,9 @@ function restoreGame(){
   try{
     const sv=JSON.parse(sessionStorage.getItem("5b-game")||"null");
     if(!sv||sv.room!==ROOM_CODE||Date.now()-sv.at>3*3600e3) return false;
+    const defEnabled=Object.assign({},G.enabled);
     Object.assign(G,sv.G); if(PACKS[sv.pack]) curPack=sv.pack;
+    G.enabled=Object.assign(defEnabled,sv.G.enabled||{}); // nye timer (f.eks. Drama) er på selv om det lagrede spillet er eldre
     for(const k in G.players) if(!G.players[k].bot) G.players[k].peer=null; // kobles til igjen når telefonene dukker opp
     G.lastPhase=null; G.allDoneAt=0;
     if(G.q&&G.q.start&&TIMED[G.phase]) G.q.start=Date.now()-Math.min(Date.now()-G.q.start,G.q.dur-5000); // gi minst 5 s igjen
