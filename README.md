@@ -13,7 +13,14 @@ Hvert spill har sin egen romkode, så flere kan spille samtidig uten å havne i 
 
 ## To spill
 - **📚 Tilbake til 5B** – quiz med timeplan (se under).
-- **🎭 Klassefesten** – ingen fasit, bare dere: alle sitter i 🔥 den varme stolen én gang, og innimellom kommer ⚔️ dueller, ⚽ «Hvem i klassen …?» og 💞 match. Til slutt deles fem klassepriser ut. Krever minst 2 spillere.
+- **🎭 Klassefesten** – ingen fasit, bare dere. Alle sitter i 🔥 den varme stolen én gang, og innimellom kommer:
+  - ⚔️ **Duell** – klassen stemmer på hvem av to som passer best
+  - 🥊 **Duell-kamp** – to og to konkurrerer på mobilen (tappekonkurranse, stoppeklokke på 5,00 s eller reaksjonstest), de andre tipper vinneren (+100). Vinneren får 300.
+  - 🧪 **Test for alle** – samme utfordringer, hele klassen samtidig (300/200/100, 50 for å fullføre)
+  - 🙋 **«Hvor mange av oss …?»** – svar ja/nei om deg selv og gjett hvor mange som sa ja (nærmest +200, blink +100)
+  - ⚽ «Hvem i klassen …?» og 💞 match
+  
+  Velg lengde i lobbyen: **Kort**, **Normal** eller **Lang**. Til slutt deles fem klassepriser ut. Krever minst 2 spillere.
 
 Spillet velges i lobbyen (eller av klassekontakten på mobilen).
 

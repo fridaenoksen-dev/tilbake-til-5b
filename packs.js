@@ -497,3 +497,112 @@ window.DRAMA.who = [
   "… kommer til å bli rikest?",
   "… sier «bare fem minutter til» oftest?"
 ];
+
+/* ---- Klassefesten: flere spørsmål (lagt til på slutten, så minnet over brukte holder) ---- */
+window.DRAMA.hot.push(
+  ["Hva ville {n} valgt?","Strand","Storby"],
+  ["Hva gjør {n} først om morgenen?","Sjekker mobilen","Kaffe først"],
+  ["Hva ville {n} heller gjort?","Sunget karaoke","Holdt en tale"],
+  ["Hva ville {n} valgt på kino?","Skrekkfilm","Romantisk komedie"],
+  ["Hvordan er {n} i trafikken?","Tålmodig","Litt utålmodig"],
+  ["Hva ville {n} heller levd uten?","Sjokolade","Chips"],
+  ["Hva er {n}s drømmeferie?","Fjellet med hytte og bål","All inclusive i varmen"],
+  ["Hva ville {n} valgt?","Vinne i Lotto","Finne drømmejobben"],
+  ["Hvordan svarer {n} på telefonen fra ukjent nummer?","Svarer alltid","Lar det ringe"],
+  ["Hva ville {n} heller gjort på en fridag?","Trent","Sovet lenge"],
+  ["Hva ville {n} valgt?","Te","Kaffe"],
+  ["Hva ville {n} heller vært med i?","Farmen","Skal vi danse"],
+  ["Hvordan handler {n} klær?","På nett","I butikken"],
+  ["Hva ville {n} valgt?","Bok","Podkast"],
+  ["Hvem er {n} på fest?","Danser hele kvelden","Prater på kjøkkenet"],
+  ["Hva ville {n} heller gjort?","Bodd i Oslo","Bodd på landet"],
+  ["Hva ville {n} valgt?","Sommer","Vinter"],
+  ["Hvordan er {n} med planlegging?","Har alt i kalenderen","Tar det på sparket"]
+);
+window.DRAMA.duel.push(
+  "… ville vunnet Farmen?",
+  "… ville blitt best som reality-deltaker?",
+  "… ville klart seg best uten mobil i en uke?",
+  "… ville vunnet en debatt?",
+  "… ville bakt den fineste kaka?",
+  "… ville vært best som kaptein på et fotballag?",
+  "… ville vunnet en sjakkturnering?",
+  "… er best til å holde på en hemmelighet?",
+  "… ville klart seg best på Robinson?",
+  "… ville laget den beste spillelista til en fest?",
+  "… ville vunnet en rap-battle?",
+  "… ville vært best som turguide?",
+  "… ville klart å selge is til en eskimo?",
+  "… ville vunnet Mesternes mester?",
+  "… lager den beste tacoen?",
+  "… ville vært best som standup-komiker?",
+  "… ville rømt først fra et hjemsøkt hus?",
+  "… ville vunnet en armbryting?"
+);
+window.DRAMA.match.push(
+  "Hvem vil du ha med deg på en spontan helgetur?",
+  "Hvem vil du dele en pizza med?",
+  "Hvem vil du ha som nabo?",
+  "Hvem vil du ha med deg på Skal vi danse?",
+  "Hvem vil du starte bedrift med?",
+  "Hvem vil du se en skrekkfilm sammen med?",
+  "Hvem vil du ha som makker i en quiz på puben?",
+  "Hvem vil du ha med på en fjelltur?"
+);
+window.DRAMA.who.push(
+  "… ville blitt kjent på TikTok?",
+  "… har flest bilder på mobilen?",
+  "… ville sovnet først på en kinofilm?",
+  "… ville blitt beste programleder på TV?",
+  "… ville vunnet Lotto og holdt det hemmelig?",
+  "… kommer til å skrive en bok?",
+  "… ville kjøpt en gård på landet?",
+  "… er mest konkurranseinnstilt?",
+  "… ville overlevd en zombieapokalypse?",
+  "… har flest ubrukte treningskort?",
+  "… ville blitt beste sjef?",
+  "… tar flest bilder av maten sin?",
+  "… ville vunnet Hvem kan slå Aamodt?",
+  "… ville gått seg bort på en fjelltur?",
+  "… er mest sannsynlig å adoptere tre katter?",
+  "… ville stått på scenen i Melodi Grand Prix?",
+  "… svarer raskest på meldinger?",
+  "… ville sagt ja til å hoppe i strikk?"
+);
+window.DRAMA.awards.push(
+  ["😂","Beste latter"],
+  ["📱","Mest på mobilen"],
+  ["🧘","Roligste sjel"],
+  ["🗣️","Beste historieforteller"],
+  ["🍕","Klassens matelsker"],
+  ["🏆","Mest konkurranseinnstilt"],
+  ["💡","Beste ideer"],
+  ["🎨","Mest kreativ"]
+);
+/* «Hvor mange av oss …?» – alle svarer om seg selv og gjetter hvor mange som sa ja */
+window.DRAMA.howmany = [
+  "har vært i Thailand?",
+  "har sovnet på kino?",
+  "har sendt melding til feil person?",
+  "har møtt en kjendis?",
+  "har vært på TV?",
+  "har grått av en film i år?",
+  "kan stå på hendene?",
+  "har vært på Roskilde?",
+  "har sunget karaoke?",
+  "har glemt bursdagen til en venn?",
+  "har badet i sjøen i desember?",
+  "har bodd i utlandet?",
+  "har lest en hel bok i år?",
+  "har tatt en selfie i dag?",
+  "har vunnet noe i et lotteri?",
+  "har gått seg vill i en by?",
+  "kan sjonglere?",
+  "har vært på konsert i år?",
+  "har låst seg ute?",
+  "har blitt kjent igjen på gata av en fremmed?",
+  "har spist sushi denne måneden?",
+  "har pakket julegavene allerede?",
+  "har en sang de alltid synger i dusjen?",
+  "har vært på hyttetur i år?"
+];
