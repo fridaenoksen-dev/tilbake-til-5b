@@ -213,7 +213,8 @@ input.roomin{font-size:1.8rem;text-align:center;letter-spacing:.2em;font-weight:
 .fcard{background:var(--paper);color:var(--ink);border-radius:16px;padding:16px 18px;min-width:180px;text-align:center;box-shadow:0 8px 0 var(--wood);transition:transform .3s}
 .fcard .fpl{font-weight:700;color:#8a96a0}.fcard .em{font-size:3rem;line-height:1.1}.fcard .nm{font-family:"Gochi Hand";font-size:1.7rem}
 .fcard .sc{font-weight:700;font-size:1.3rem}.fcard .fst{margin-top:6px;font-size:.95rem;color:#5f6d77}
-.fcard.locked{outline:4px solid var(--green)}.fcard.locked .fst{color:#1f8a4f;font-weight:600}
+.fcard.locked{outline:4px solid var(--green)}
+.finals.many{gap:10px}.finals.many .fcard{min-width:120px;padding:10px 12px}.finals.many .fcard .em{font-size:2rem}.finals.many .fcard .nm{font-size:1.25rem}.finals.many .fcard .sc{font-size:1rem}.finals.many .fcard .fst{font-size:.8rem}.fcard.locked .fst{color:#1f8a4f;font-weight:600}
 .p1{height:240px;background:#ffe9a8}.p2{height:190px}.p3{height:150px}
 
 /* Phone */
@@ -524,7 +525,7 @@ function hostCmd(c){
     if(TIMED[ph]) return TIMED[ph]();
   }
   if(c.c==="stop"&&ph!=="lobby"&&ph!=="end") return endGame();
-  if(c.c==="lobby"&&ph==="end"){ G.phase="lobby"; try{ sessionStorage.removeItem("5b-game"); }catch(e){} renderHost(); push(); return; }
+  if(c.c==="lobby"&&ph==="end"){ G.phase="lobby"; pruneOffline(true); try{ sessionStorage.removeItem("5b-game"); }catch(e){} renderHost(); push(); return; }
   if(c.c==="pause"){ G.paused=!G.paused; G.autoAt=G.paused?0:(G.auto&&AUTO[ph]?Date.now()+AUTO[ph]:0); G.phaseAt=Date.now(); renderHost(); push(); }
 }
 function saveGame(){ try{ if(G.phase!=="lobby") sessionStorage.setItem("5b-game",JSON.stringify({room:ROOM_CODE,pack:curPack,at:Date.now(),G})); else sessionStorage.removeItem("5b-game"); }catch(e){} }
@@ -577,7 +578,7 @@ const pickerKey=()=>G.order[G.pickerIdx];
 const curLesson=()=>LESSONS[G.plan[G.li]];
 
 function onHostPeers(ch){
-  for(const p of ch.left) for(const k in G.players) if(G.players[k].peer===p.peer) G.players[k].peer=null;
+  for(const p of ch.left) for(const k in G.players) if(G.players[k].peer===p.peer){ G.players[k].peer=null; G.players[k].offAt=Date.now(); }
   for(const p of ch.joined.concat(ch.updated)) handlePeer(p);
   if(ch.joined.length) doEmit(true);
   renderHost(); push();
@@ -590,7 +591,7 @@ function handlePeer(p){
   if(!n) return;
   const key=keyOf(n);
   let pl=G.players[key];
-  if(!pl){ if(G.order.length>=12) return; pl=G.players[key]=newPlayer(key,n,null,false); G.order.push(key); SFX.play("pop"); }
+  if(!pl){ if(onlineList().length>=12) return; pl=G.players[key]=newPlayer(key,n,null,false); G.order.push(key); SFX.play("pop"); }
   if(pl.bot) return;
   for(const k in G.players) if(k!==key&&G.players[k].peer===p.peer) G.players[k].peer=null;
   pl.peer=p.peer; pl.name=n;
@@ -629,11 +630,36 @@ function processInput(pl,pr){
 
 /* ---- flyt ---- */
 function startGame(){
+  pruneOffline(true);
   if(!onlineList().length) return;
   for(const k of G.order){ const p=G.players[k]; p.score=0; p.esel=0; p.used={kikk:false,kopi:false,redd:false}; }
   G.plan=ORDER.filter(id=>G.enabled[id]); if(!G.plan.length) G.plan=["board"];
-  G.used={}; G.round=0; G.pickerIdx=-1; G.leader=null; G.li=-1; G.decks={};
-  nextLesson();
+  // NB: G.round nullstilles IKKE – runde- og spørsmåls-ID-ene må være unike på tvers av spill,
+  // ellers tror telefonene at de allerede har svart/valgt/satset i det nye spillet.
+  G.used={}; G.pickerIdx=-1; G.leader=null; G.li=-1; G.decks={}; G.picked={}; G.finalists=[]; G.bets={}; G.betLocked=false;
+  G.paused=false; G.autoAt=0; G.stopAsk=0; G.lastPhase=null;
+  resetItem(); nextLesson();
+}
+// Fjern spillere som har gått ut: i lobbyen/på pallen etter 5 s, midt i spillet etter 45 s (rom for en kort nettglipp)
+function pruneOffline(now){
+  const t=Date.now(), idle=G.phase==="lobby"||G.phase==="end";
+  const pk=pickerKey(), wasPick=G.phase==="pick"; let removed=false;
+  for(const k of G.order.slice()){
+    const p=G.players[k]; if(!p||p.bot) continue;
+    if(p.peer){ p.offAt=0; continue; }
+    if(!p.offAt) p.offAt=t;
+    if(now||t-p.offAt>(idle?5000:45000)){
+      delete G.players[k]; G.order=G.order.filter(x=>x!==k); removed=true;
+      if(G.finalists) G.finalists=G.finalists.filter(x=>x!==k);
+      delete G.answers[k];
+    }
+  }
+  if(removed){
+    G.pickerIdx=G.order.indexOf(pk);
+    if(wasPick&&G.pickerIdx<0) startPick();
+    else if(G.phase==="finalbet"&&G.finalists.length&&G.finalists.every(f=>G.bets[f]!=null)&&!G.betLocked){ G.betLocked=true; setTimeout(startFinalQ,1200); }
+    renderHost(); push();
+  }
 }
 function resetItem(){ G.q=null; G.answers={}; G.jok={}; G.results=null; G.extra=null; G.allDoneAt=0; G.bh=null; G.bhN=0; G.bout=[]; G.bzSeen={}; G.fasit=false; G.sayText=""; G.target=null; G.lastWrong=null; G.lastTick=0; }
 function nextLesson(){
@@ -870,7 +896,7 @@ function startFinalBet(){
   resetItem();
   const ol=onlineList(); if(!ol.length){ G.phase="end"; renderHost(); push(); return; }
   ol.sort((a,b)=>b.score-a.score||G.order.indexOf(a.key)-G.order.indexOf(b.key));
-  G.finalists=ol.slice(0,3).map(p=>p.key); G.leader=G.finalists[0]; G.bets={};
+  G.finalists=ol.map(p=>p.key); G.leader=G.finalists[0]; G.bets={};
   G.round++; G.phase="finalbet"; G.betLocked=false; SFX.play("fanfare");
   G.finalQ=shuffleQ(draw("final",PK().final));
   const r=G.round;
@@ -923,6 +949,7 @@ function timeLeft(){
 }
 function hostTick(){
   const now=Date.now(), ph=G.phase;
+  if(now-(G.lastPrune||0)>1000){ G.lastPrune=now; pruneOffline(false); }
   if(ph!==G.lastPhase){ G.lastPhase=ph; G.phaseAt=now; G.autoAt=G.auto&&!G.paused&&AUTO[ph]?now+AUTO[ph]:0; if(G.autoAt) push(); }
   if(G.autoAt&&!G.paused&&now>=G.autoAt){ G.autoAt=0; autoAdvance(); return; }
   if(!G.paused&&ph==="pick"&&now-G.phaseAt>PICK_TIMEOUT){ const free=PK().board.filter(b=>!G.used[b.id]); if(free.length){ startQuestion(free[rnd(free.length)].id,pickerKey()); return; } }
@@ -1029,7 +1056,7 @@ function onHostClick(e){
   else if(a==="unlock"){ SFX.ensure(); setTimeout(renderHost,250); }
   else if(a==="pause") return hostCmd({c:"pause"});
   else if(a==="auto"){ G.auto=!G.auto; G.autoAt=0; }
-  else if(a==="lobby"){ G.phase="lobby"; try{ sessionStorage.removeItem("5b-game"); }catch(e){} }
+  else if(a==="lobby"){ G.phase="lobby"; pruneOffline(true); try{ sessionStorage.removeItem("5b-game"); }catch(e){} }
   else if(a==="stopask"){ G.stopAsk=Date.now(); setTimeout(()=>{ if(G.stopAsk&&Date.now()-G.stopAsk>=4000){ G.stopAsk=0; renderHost(); } },4100); }
   else if(a==="stop") return endGame();
   renderHost(); push();
@@ -1111,7 +1138,7 @@ function renderHost(){
   } else if(["question","reveal","finalq","finalreveal","fast","fastrev"].includes(ph)){
     const q=G.q, rev=ph==="reveal"||ph==="finalreveal"||ph==="fastrev";
     const counts=[0,0,0,0]; if(rev) for(const k of G.order){ const c=ansOf(k); if(c!==undefined) counts[c]++; }
-    const head=q.fast?`${lessonChip()} <span class="chip tg">⚡ Raskest med riktig svar vinner</span>`:q.fin?`<span class="chip fin">FINALE · ${(G.finalists||[]).map(k=>esc(G.players[k].name)).join(", ")} har satset</span>`:`${lessonChip()} <span class="chip">${lvlName(q.tr)} · ${esc(q.fag)} · ${q.tr*100} p</span>${targetChip()}`;
+    const head=q.fast?`${lessonChip()} <span class="chip tg">⚡ Raskest med riktig svar vinner</span>`:q.fin?`<span class="chip fin">FINALE · ${(G.finalists||[]).length>3?"alle":(G.finalists||[]).map(k=>esc(G.players[k].name)).join(", ")} har satset</span>`:`${lessonChip()} <span class="chip">${lvlName(q.tr)} · ${esc(q.fag)} · ${q.tr*100} p</span>${targetChip()}`;
     main=`<div class="qhead">${head}</div><div class="qtext">${esc(q.text)}</div>
       <div class="opts">${q.opts.map((o,i)=>`<div class="opt ${COLORS[i]} ${rev?(i===q.correct?"win":"dim"):""}"><span class="lt">${LETTERS[i]}</span>${esc(o)}${rev?`<span class="cnt">${counts[i]} 👤</span>`:""}</div>`).join("")}</div>
       ${rev?"":timerHTML()}`;
@@ -1184,12 +1211,12 @@ function renderHost(){
       ctrl=nextBtn();
     }
   } else if(ph==="finalbet"){
-    const F=(G.finalists||[]).map(k=>G.players[k]);
+    const F=(G.finalists||[]).map(k=>G.players[k]).filter(Boolean);
     main=`<div class="final"><h2 class="chalk">👑 Finalen!</h2>
-      <p style="font-size:1.3rem;max-width:900px;margin:0 auto 18px">De ${F.length===1?"":F.length===2?"to":"tre"} øverste satser poeng på ett siste spørsmål. Riktig svar gir innsatsen, feil svar trekker den fra – alt kan snu!</p>
-      <div class="finals">${F.map((p,i)=>`<div class="fcard ${G.bets[p.key]!=null?"locked":""}"><div class="fpl">${i+1}.</div><div class="em">${esc(p.emoji)}</div><div class="nm">${esc(p.name)}</div><div class="sc">${p.score} p</div>
+      <p style="font-size:1.3rem;max-width:900px;margin:0 auto 18px">Alle satser poengene sine på ett siste spørsmål. Riktig svar gir innsatsen, feil svar trekker den fra – alt kan snu!</p>
+      <div class="finals ${F.length>4?"many":""}">${F.map((p,i)=>`<div class="fcard ${G.bets[p.key]!=null?"locked":""}"><div class="fpl">${i+1}.</div><div class="em">${esc(p.emoji)}</div><div class="nm">${esc(p.name)}</div><div class="sc">${p.score} p</div>
         <div class="fst">${G.bets[p.key]!=null?"🔒 Innsats låst":"Satser på telefonen …"}</div></div>`).join("")}</div>
-      ${F.length>1?`<p class="small" style="margin-top:14px">Avstand til ledelsen: ${F.slice(1).map(p=>esc(p.name)+" "+(F[0].score-p.score)+" p").join(" · ")}</p>`:""}</div>`;
+      ${F.length>1?`<p class="small" style="margin-top:14px">Avstand til ledelsen: ${F.slice(1,6).map(p=>esc(p.name)+" "+(F[0].score-p.score)+" p").join(" · ")}</p>`:""}</div>`;
     ctrl=G.betLocked?"":`<button class="btn ghost" data-act="halfbet">Sett resten av innsatsene til halvparten</button>`;
   } else if(ph==="end"){
     const ranked=G.order.map(k=>G.players[k]).sort((a,b)=>b.score-a.score);
@@ -1415,7 +1442,7 @@ function renderPlayer(){
     } else if(ph==="question"||ph==="finalq"||ph==="fast"){
       const q=S.q, fin=q.fin||ph==="fast", amFin=(S.fz||[]).some(f=>f[0]===me);
       const locked=P.myAns!==null||P.copy||(mine&&mine[5]);
-      const top=ph==="fast"?`${chip}<div class="notice">⚡ Raskest med riktig svar vinner!</div>`:fin?`<p class="center" style="margin:0">${amFin?`<b>Finalen!</b> Du har satset ${((S.fz||[]).find(f=>f[0]===me)||[])[3]??P.bet} poeng.`:`Finale! Svar for moro skyld – ${(S.fz||[]).map(f=>esc(nameOf(f[0]))).join(", ")} spiller om poeng.`}</p>`:`<p class="center small" style="margin:0">${lvlName(q.tr)} · ${esc(q.f)}</p>`;
+      const top=ph==="fast"?`${chip}<div class="notice">⚡ Raskest med riktig svar vinner!</div>`:fin?`<p class="center" style="margin:0">${amFin?`<b>Finalen!</b> Du har satset ${((S.fz||[]).find(f=>f[0]===me)||[])[3]??P.bet} poeng.`:`Finale! Du rakk ikke å satse – svar for moro skyld.`}</p>`:`<p class="center small" style="margin:0">${lvlName(q.tr)} · ${esc(q.f)}</p>`;
       const tgt=!fin&&S.tg===me?`<div class="notice">${S.pkr===me?"🎯 Du spiller om dobbelt!":`😈 ${esc(nameOf(S.pkr))} sendte denne til deg – du spiller om dobbelt!`}</div>`:"";
       body=`${top}${tgt}<div class="ptimer"><i id="ptimer"></i></div><div class="pq">${esc(q.t)}</div>
         <div class="pbtns">${q.o.map((o,i)=>`<button class="pbtn ${COLORS[i]} ${locked?(P.myAns===i?"sel":"dim"):""}" data-act="ans" data-i="${i}" ${locked?"disabled":""}><span class="lt">${LETTERS[i]}</span>${esc(o)}</button>`).join("")}</div>`;
@@ -1491,11 +1518,11 @@ function renderPlayer(){
       const F=S.fz||[], mineF=F.find(f=>f[0]===me);
       if(mineF&&!mineF[2]&&P.betSent!==S.r){
         if(P.betRound!==S.r){ P.betRound=S.r; P.bet=Math.round(mineF[1]/2/50)*50; }
-        const others=F.filter(f=>f[0]!==me).map(f=>{const e=S.pl.find(x=>x[0]===f[0]);return e?esc(e[2]+" "+e[1])+" ("+e[3]+" p)":"";}).join(" · ");
+        const ld=S.pl.find(x=>x[0]===F[0][0]), others=ld&&ld[0]!==me?"Leder: "+esc(ld[2]+" "+ld[1])+" ("+ld[3]+" p)":"Du leder!";
         body=`<div class="card center"><div class="res">👑</div><h2>Du er i finalen!</h2><p>Hvor mange poeng vil du satse? Riktig svar gir innsatsen, feil svar trekker den fra.</p>
           <div class="delta" id="betv">${P.bet} p</div>
           <input type="range" id="betr" min="0" max="${mineF[1]}" step="50" value="${P.bet}">
-          <p class="small" style="color:#5f6d77">Du har ${mine?mine[3]:0} p.${others?" Mot: "+others:""}</p>
+          <p class="small" style="color:#5f6d77">Du har ${mine?mine[3]:0} p.${" "+others}</p>
           <button class="btn go wide" data-act="bet">Lås innsatsen 🔒</button></div>`;
       } else body=`<div class="card center"><div class="res">👑</div><h2>${mineF?`Innsats låst: ${mineF[3]??P.bet} p`:"Finalen!"}</h2>
         <p>${F.map(f=>esc(nameOf(f[0]))+(f[2]?" 🔒":" …")).join("<br>")}</p><p>${S.bl?"Gjør deg klar…":"Venter på innsatsene…"}</p></div>`;
