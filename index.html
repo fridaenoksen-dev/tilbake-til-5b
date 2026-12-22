@@ -209,6 +209,20 @@ input.roomin{font-size:1.8rem;text-align:center;letter-spacing:.2em;font-weight:
 .podium{display:flex;justify-content:center;align-items:flex-end;gap:16px;margin-top:20px}
 .pod{background:var(--paper);color:var(--ink);border-radius:12px 12px 0 0;width:170px;text-align:center;padding:14px 8px}
 .pod .em{font-size:2.6rem}.pod .nm{font-family:"Gochi Hand";font-size:1.6rem}.pod .pl{font-size:2rem;font-weight:700}
+.drw{width:120px;height:120px;color:var(--ink);background:var(--paper);border-radius:14px;display:block;margin:0 auto}
+.drw.none{display:grid;place-items:center;font-size:2.4rem}
+.drw.big{width:min(26vh,220px);height:min(26vh,220px)}
+.drw.small{width:44px;height:44px;border-radius:8px;margin:0}
+.drw.mine{width:140px;height:140px;margin-bottom:8px}
+.drtarget{display:grid;justify-items:center;gap:8px;margin-top:14px;font-size:1.3rem;font-weight:700}
+.drhint{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--chalk-dim)}
+.drgal{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:14px}
+.drcard{background:rgba(255,255,255,.08);border-radius:16px;padding:10px;display:grid;justify-items:center;gap:4px;min-width:150px}
+.drcard.top{outline:3px solid var(--yellow,#f6c744)}.drcard.tgt{opacity:.8}
+.drcard span{font-size:.9rem;color:var(--chalk-dim)}
+.dside .drw{margin:8px auto}
+.skcv{width:100%;border-radius:24px;background:#eae3cf;touch-action:none;opacity:.5}
+.skcv.go{opacity:1;box-shadow:0 0 0 4px var(--green)}
 .skbox{display:grid;gap:14px;text-align:center}
 .skhead{font-size:1.5rem;font-weight:700}
 .skinfo{font-size:1rem;color:var(--chalk-dim)}
@@ -656,7 +670,8 @@ function processInput(pl,pr){
   if(ph==="mat"&&pr.mat&&pr.mat.q===qid&&!G.answers[pl.key]&&validPerm(pr.mat.a)){ G.answers[pl.key]={a:pr.mat.a.slice(),t:tOf(pr.mat.ms,now-q.start)}; SFX.play("click"); }
   if((ph==="vote"||ph==="pair")&&pr.vote&&pr.vote.q===qid&&!G.answers[pl.key]&&G.players[pr.vote.t]&&pr.vote.t!==pl.key){ G.answers[pl.key]={to:pr.vote.t}; SFX.play("click"); }
   if(ph==="bbet"&&pr.bp&&pr.bp.q===qid&&!G.q.parts.includes(pl.key)&&G.q.parts.includes(pr.bp.t)&&!G.q.bets[pl.key]){ G.q.bets[pl.key]=pr.bp.t; G.answers[pl.key]={t:pr.bp.t}; SFX.play("click"); }
-  if(ph==="skill"&&pr.sk&&pr.sk.q===qid&&G.q.parts.includes(pl.key)&&!G.answers[pl.key]&&isFinite(Number(pr.sk.v))){ G.answers[pl.key]={v:Number(pr.sk.v)}; SFX.play("click"); }
+  if(ph==="skill"&&pr.sk&&pr.sk.q===qid&&G.q.parts.includes(pl.key)&&!G.answers[pl.key]&&isFinite(Number(pr.sk.v))){ G.answers[pl.key]={v:Number(pr.sk.v)};
+    if(G.q.sk==="draw"&&Array.isArray(pr.sk.d)&&pr.sk.d.length<=160&&pr.sk.d.every(n=>Number.isInteger(n)&&n>=0&&n<=100)) G.answers[pl.key].d=pr.sk.d; SFX.play("click"); }
   if(ph==="hm"&&pr.hm&&pr.hm.q===qid&&!G.answers[pl.key]&&(pr.hm.y===0||pr.hm.y===1)&&Number.isInteger(pr.hm.g)&&pr.hm.g>=0&&pr.hm.g<=G.q.n){ G.answers[pl.key]={y:pr.hm.y,g:pr.hm.g}; SFX.play("click"); }
   if((ph==="hot"||ph==="duel")&&pr.a&&pr.a.q===qid&&!G.answers[pl.key]&&(pr.a.c===0||pr.a.c===1)){ G.answers[pl.key]={c:pr.a.c}; SFX.play("click"); }
   if(ph==="awards"&&pr.aw&&pr.aw.q===qid&&!G.answers[pl.key]&&Array.isArray(pr.aw.a)&&pr.aw.a.length===G.q.aw.length&&pr.aw.a.every(k=>G.players[k]&&k!==pl.key)){ G.answers[pl.key]={a:pr.aw.a.slice()}; SFX.play("click"); }
@@ -694,7 +709,7 @@ function startGame(){
   // NB: G.round nullstilles IKKE – runde- og spørsmåls-ID-ene må være unike på tvers av spill,
   // ellers tror telefonene at de allerede har svart/valgt/satset i det nye spillet.
   G.used={}; G.pickerIdx=-1; G.leader=null; G.li=-1; G.decks={}; G.picked={}; G.finalists=[]; G.bets={}; G.betLocked=false;
-  G.paused=false; G.autoAt=0; G.stopAsk=0; G.lastPhase=null; G.hotCount={}; G.duelCount={}; G.battleCount={}; G.awardsWon=null; G.skillIdx=rnd(3);
+  G.paused=false; G.autoAt=0; G.stopAsk=0; G.lastPhase=null; G.hotCount={}; G.duelCount={}; G.battleCount={}; G.awardsWon=null; G.skillIdx=rnd(4);
   resetItem(); nextLesson();
 }
 // Fjern spillere som har gått ut: i lobbyen/på pallen etter 5 s, midt i spillet etter 45 s (rom for en kort nettglipp)
@@ -995,30 +1010,81 @@ function revealPair(){
 const SKILLS={
   tap:{name:"Tappekonkurranse",icon:"👆",how:"Trykk så mange ganger du klarer på 5 sekunder!",better:"high"},
   stop:{name:"Stoppeklokka",icon:"⏱️",how:"Stopp klokka på nøyaktig 5,00 sekunder. Tallene forsvinner etter 2 sekunder!",better:"close"},
+  draw:{name:"Tegnekonkurranse",icon:"✏️",how:"Tegn formen med én strek – så nøyaktig du klarer! Treffprosenten avgjør.",better:"high"},
   react:{name:"Reaksjonstest",icon:"⚡",how:"Vent til skjermen blir grønn – trykk så fort du kan. Trykker du for tidlig, er du ute!",better:"low"}
 };
-const SKILL_ORDER=["tap","stop","react"];
-function nextSkill(){ G.skillIdx=((G.skillIdx||0)+1)%3; return SKILL_ORDER[G.skillIdx]; }
-const skillScore=(sk,v)=>v==null?-Infinity:sk==="tap"?v:sk==="stop"?-Math.abs(v-5000):(v>=99999?-Infinity:-v);
+/* SHAPESTART */
+const SHAPES={sirkel:"en sirkel",firkant:"et kvadrat",trekant:"en trekant",stjerne:"en stjerne",hjerte:"et hjerte"};
+function shapeOutline(name,M){
+  M=M||160; let v=[];
+  if(name==="sirkel"){ for(let i=0;i<M;i++){const a=i/M*Math.PI*2; v.push([Math.cos(a),Math.sin(a)]);} return v; }
+  if(name==="hjerte"){ for(let i=0;i<M;i++){const t=i/M*Math.PI*2; v.push([16*Math.pow(Math.sin(t),3),-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))]);} return v; }
+  let c=[];
+  if(name==="firkant") c=[[-1,-1],[1,-1],[1,1],[-1,1]];
+  if(name==="trekant") for(let i=0;i<3;i++){const a=-Math.PI/2+i*Math.PI*2/3; c.push([Math.cos(a),Math.sin(a)]);}
+  if(name==="stjerne") for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5, r=i%2?0.4:1; c.push([r*Math.cos(a),r*Math.sin(a)]);}
+  const per=c.length;
+  for(let i=0;i<M;i++){ const f=i/M*per, k=Math.floor(f), t=f-k, A=c[k], B=c[(k+1)%per]; v.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]); }
+  return v;
+}
+function resamplePath(p,N,closed){
+  const q=closed?p.concat([p[0]]):p; let L=0; const seg=[];
+  for(let i=1;i<q.length;i++){ const d=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]); seg.push(d); L+=d; }
+  if(L===0) return null;
+  const out=[], step=L/(closed?N:N-1); let i=0, acc=0;
+  for(let n=0;n<N;n++){ const target=n*step;
+    while(i<seg.length-1&&acc+seg[i]<target){ acc+=seg[i]; i++; }
+    const t=seg[i]?Math.min(1,(target-acc)/seg[i]):0; out.push([q[i][0]+(q[i+1][0]-q[i][0])*t,q[i][1]+(q[i+1][1]-q[i][1])*t]); }
+  return out;
+}
+function normShape(p){ const n=p.length; let cx=0,cy=0; p.forEach(a=>{cx+=a[0];cy+=a[1];}); cx/=n; cy/=n;
+  let R=0; p.forEach(a=>R+=Math.hypot(a[0]-cx,a[1]-cy)); R/=n; return {pts:p.map(a=>[(a[0]-cx)/R,(a[1]-cy)/R]),cx,cy,R}; }
+// Gir treffprosent 0–100 for en tegnet strek mot en form
+function scoreDrawing(raw,name){
+  if(!raw||raw.length<8) return 0;
+  const d=resamplePath(raw,64,false); if(!d) return 0;
+  const D=normShape(d), dp=D.pts;
+  const T=normShape(resamplePath(shapeOutline(name,240),240,true)).pts;
+  const sym=name==="sirkel"?1:name==="hjerte"?0:name==="firkant"?Math.PI/2:name==="trekant"?Math.PI*2/3:Math.PI*2/5;
+  const angles=[]; if(!sym) for(let a=-25;a<=25;a+=5) angles.push(a*Math.PI/180); else if(sym===1) angles.push(0); else for(let a=0;a<sym;a+=Math.PI/60) angles.push(a);
+  let best=Infinity;
+  for(const ang of angles){ const c=Math.cos(ang), s=Math.sin(ang); const R=T.map(([x,y])=>[x*c-y*s,x*s+y*c]);
+    let e1=0; for(const p of dp){ let m=Infinity; for(const t of R){ const dd=(p[0]-t[0])**2+(p[1]-t[1])**2; if(dd<m) m=dd; } e1+=Math.sqrt(m); } e1/=dp.length;
+    let e2=0; for(const t of R){ let m=Infinity; for(const p of dp){ const dd=(p[0]-t[0])**2+(p[1]-t[1])**2; if(dd<m) m=dd; } e2+=Math.sqrt(m); } e2/=R.length;
+    const e=(e1+e2)/2; if(e<best) best=e; }
+  const gap=Math.hypot(dp[0][0]-dp[dp.length-1][0],dp[0][1]-dp[dp.length-1][1]);
+  const err=best+Math.max(0,gap-0.25)*0.15;
+  return Math.max(0,Math.min(100,Math.round(100*(1-Math.max(0,err-0.015)/0.2))));
+}
+// liten SVG av en tegning (punkter 0–100) eller en målform
+function drawSVG(d,cls){ if(!d||d.length<4) return `<div class="drw ${cls||""} none">🙈</div>`;
+  let pts=""; for(let i=0;i+1<d.length;i+=2) pts+=d[i]+","+d[i+1]+" ";
+  return `<svg class="drw ${cls||""}" viewBox="-4 -4 108 108"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
+function shapeSVG(name,cls){ const o=shapeOutline(name,90), N=normShape(o), m=Math.max(...N.pts.map(p=>Math.max(Math.abs(p[0]),Math.abs(p[1]))));
+  const d=[]; N.pts.concat([N.pts[0]]).forEach(p=>d.push(Math.round(50+p[0]/m*45),Math.round(50+p[1]/m*45))); return drawSVG(d,cls); }
+const SKILL_ORDER=["tap","draw","stop","react"];
+function nextSkill(){ G.skillIdx=((G.skillIdx||0)+1)%SKILL_ORDER.length; return SKILL_ORDER[G.skillIdx]; }
+const skillScore=(sk,v)=>v==null?-Infinity:(sk==="tap"||sk==="draw")?v:sk==="stop"?-Math.abs(v-5000):(v>=99999?-Infinity:-v);
 function skillText(sk,v){
   if(v==null) return "Ikke levert";
   if(sk==="tap") return v+" trykk";
+  if(sk==="draw") return v+" % treff";
   if(sk==="stop") return (v/1000).toFixed(2).replace(".",",")+" s ("+(v>=5000?"+":"−")+(Math.abs(v-5000)/1000).toFixed(2).replace(".",",")+")";
   return v>=99999?"For tidlig! 🙈":(v/1000).toFixed(3).replace(".",",")+" s";
 }
-function botSkill(sk){ return sk==="tap"?18+rnd(25):sk==="stop"?4200+rnd(1600):(Math.random()<.12?99999:220+rnd(380)); }
+function botSkill(sk){ return sk==="draw"?40+rnd(50):sk==="tap"?18+rnd(25):sk==="stop"?4200+rnd(1600):(Math.random()<.12?99999:220+rnd(380)); }
 function scheduleBotsSkill(){ const q=G.q, qid=q.id;
   for(const k of q.parts){ const p=G.players[k]; if(!p||!p.bot) continue;
     setTimeout(()=>{ if(G.q&&G.q.id===qid&&G.phase==="skill"&&!G.answers[k]){ G.answers[k]={v:botSkill(q.sk)}; renderHost(); push(); } },4500+Math.random()*5000); } }
 function startTest(){
   const sk=nextSkill();
-  G.q={id:"t"+G.round,kind:"skill",sk,mode:"test",parts:onlineList().map(p=>p.key),start:Date.now(),dur:DUR.skill};
+  G.q={id:"t"+G.round,kind:"skill",sk,shape:Object.keys(SHAPES)[rnd(Object.keys(SHAPES).length)],mode:"test",parts:onlineList().map(p=>p.key),start:Date.now(),dur:DUR.skill};
   G.phase="skill"; SFX.play("whoosh"); scheduleBotsSkill(); renderHost(); push();
 }
 function startBattle(){
   G.battleCount=G.battleCount||{};
   const duo=leastUsed(G.battleCount,2), sk=nextSkill();
-  G.q={id:"b"+G.round,kind:"skill",sk,mode:"battle",parts:duo,bets:{},start:Date.now(),dur:DUR.bbet};
+  G.q={id:"b"+G.round,kind:"skill",sk,shape:Object.keys(SHAPES)[rnd(Object.keys(SHAPES).length)],mode:"battle",parts:duo,bets:{},start:Date.now(),dur:DUR.bbet};
   G.phase="bbet"; SFX.play("drum",1.2);
   const qid=G.q.id;
   for(const k of G.order){ const p=G.players[k]; if(!p.bot||duo.includes(k)) continue;
@@ -1043,11 +1109,13 @@ function revealSkill(){
       const ok=win?t===win:tie; const d=ok?100:0; if(ok) right++; G.players[k].score+=d;
       res[k]={d,t:ok?"Riktig tips! 🎯":"Feil tips",ok:ok?1:0}; }
     G.extra={rows:rows.map(r=>[r.k,r.v,r.d||0]),win,tie,right};
+    if(q.sk==="draw") G.extra.dr=Object.fromEntries(q.parts.map(k=>[k,G.answers[k]&&G.answers[k].d||null]));
   } else {
     const PTS=[300,200,100]; let rank=0,prev=null;
     valid.forEach((r,i)=>{ if(r.sc!==prev){ rank=i; prev=r.sc; } r.d=rank<3?PTS[rank]:50; r.rank=rank+1; });
     for(const r of rows){ const d=r.d||0; if(G.players[r.k]) G.players[r.k].score+=d; res[r.k]={d,t:(r.rank?r.rank+". plass – ":"")+skillText(q.sk,r.v),ok:d>0?1:0}; }
     G.extra={rows:rows.map(r=>[r.k,r.v,r.d||0,r.rank||0])};
+    if(q.sk==="draw") G.extra.dr=Object.fromEntries(q.parts.map(k=>[k,G.answers[k]&&G.answers[k].d||null]));
   }
   G.results=res; G.phase="skillrev"; SFX.play("fanfare"); renderHost(); push();
 }
@@ -1226,7 +1294,7 @@ function publicState(){
     if(q.kind==="hot"){ pq.o=q.opts; pq.hs=q.hot; }
     if(q.kind==="duel"){ pq.o=q.opts; pq.dk=q.duo; }
     if(q.kind==="awards"){ pq.aw=q.aw; }
-    if(q.kind==="skill"){ pq.sk=q.sk; pq.parts=q.parts; pq.md=q.mode; }
+    if(q.kind==="skill"){ pq.sk=q.sk; pq.parts=q.parts; pq.md=q.mode; if(q.shape) pq.sh=q.shape; }
     if(q.kind==="hm"){ pq.n=q.n; }
     if(q.kind==="mat"){ pq.l=q.left; pq.rt=q.right; }
   }
@@ -1447,11 +1515,14 @@ function renderHost(){
   } else if(ph==="bbet"||ph==="skill"||ph==="skillrev"){
     const q=G.q, S1=SKILLS[q.sk], A=q.parts.map(k=>G.players[k]||{emoji:"🙂",name:"?"}), battle=q.mode==="battle";
     main=`<div class="qhead">${lessonChip()} <span class="chip tg">${battle?"🥊 Duell-kamp":"🧪 Test for alle"} · ${S1.icon} ${esc(S1.name)}</span></div>`;
-    if(battle) main+=`<div class="duel">${A.map((p,i)=>`<div class="dside ${COLORS[i]} ${ph==="skillrev"&&G.extra.win?(q.parts[i]===G.extra.win?"win":"dim"):""}"><div class="em">${esc(p.emoji)}</div><div class="nm">${esc(p.name)}</div>${ph==="skillrev"?`<div class="dv">${esc(skillText(q.sk,(G.extra.rows.find(r=>r[0]===q.parts[i])||[])[1]))}</div>`:""}</div>`).join(`<div class="vs chalk">VS</div>`)}</div>`;
+    const isDraw=q.sk==="draw", dr=k=>isDraw&&G.extra&&G.extra.dr?drawSVG(G.extra.dr[k]):"";
+    if(isDraw&&ph!=="skillrev") main+=`<div class="drtarget">${shapeSVG(q.shape,"big")}<div>Tegn ${esc(SHAPES[q.shape])}</div></div>`;
+    if(battle) main+=`<div class="duel">${A.map((p,i)=>`<div class="dside ${COLORS[i]} ${ph==="skillrev"&&G.extra.win?(q.parts[i]===G.extra.win?"win":"dim"):""}"><div class="em">${esc(p.emoji)}</div><div class="nm">${esc(p.name)}</div>${ph==="skillrev"?dr(q.parts[i])+`<div class="dv">${esc(skillText(q.sk,(G.extra.rows.find(r=>r[0]===q.parts[i])||[])[1]))}</div>`:""}</div>`).join(`<div class="vs chalk">VS</div>`)}</div>`;
     if(ph==="bbet"){ main+=`<p class="hint" style="margin-top:14px">${esc(S1.how)}</p><div class="banner neutral">🎯 Hvem vinner? Tipp på telefonen!</div>${timerHTML()}`; ctrl=`<button class="btn ghost" data-act="reveal">Start kampen nå</button>`; }
     else if(ph==="skill"){ main+=`<p class="hint" style="margin-top:14px">${battle?"Kampen pågår på telefonene …":esc(S1.how)}</p>${timerHTML()}`; ctrl=`<button class="btn ghost" data-act="reveal">Vis resultatet nå</button>`; }
     else {
       if(battle) main+=`<div class="banner ${G.extra.win||G.extra.tie?"ok":"neutral"}">${G.extra.tie?"Uavgjort! 🤝":G.extra.win?"🥊 "+esc(G.players[G.extra.win]?G.players[G.extra.win].name:"")+" vinner kampen!":"Ingen gyldige resultater 🙈"} · ${G.extra.right} tippet riktig</div>`;
+      else if(isDraw) main+=`<div class="drgal"><div class="drcard tgt">${shapeSVG(q.shape)}<b>Fasit: ${esc(SHAPES[q.shape])}</b></div>${G.extra.rows.map(([k,v,d,rank])=>{const p=G.players[k]||{emoji:"🙂",name:"?"};return `<div class="drcard ${rank===1?"top":""}">${dr(k)}<b>${rank?rank+". ":""}${esc(p.emoji+" "+p.name)}</b><span>${esc(skillText(q.sk,v))} · ${fmt(d)||"0"}</span></div>`;}).join("")}</div>`;
       else main+=`<div class="rank" style="margin-top:12px">${G.extra.rows.map(([k,v,d,rank])=>{const p=G.players[k]||{emoji:"🙂",name:"?"};return `<div class="row ${rank===1?"top":""}"><span>${rank?rank+".":"–"}</span><b>${esc(p.emoji+" "+p.name)}</b><span>${esc(skillText(q.sk,v))}</span><span class="pts">${fmt(d)||"0"}</span></div>`;}).join("")}</div>`;
       ctrl=nextBtn();
     }
@@ -1713,8 +1784,8 @@ function resultCard(S,me,extra){
 /* ---- ferdighetsutfordring på telefonen (måles lokalt, så nettverket ikke påvirker) ---- */
 function skillBody(S,me){
   const q=S.q;
-  if(P.sk&&P.sk.id===q.id&&P.sk.stage==="done") return `<div class="card center"><div class="res">${SKILLS[q.sk].icon}</div><h2>${esc(skillText(q.sk,P.sk.v))}</h2><p>Levert! Venter på ${q.md==="battle"?"motstanderen":"de andre"} …</p></div>`;
-  if(!P.sk||P.sk.id!==q.id) P.sk={id:q.id,type:q.sk,stage:"count",t0:Date.now(),taps:0};
+  if(P.sk&&P.sk.id===q.id&&P.sk.stage==="done") return `<div class="card center">${P.sk.d?drawSVG(P.sk.d,"mine"):`<div class="res">${SKILLS[q.sk].icon}</div>`}<h2>${esc(skillText(q.sk,P.sk.v))}</h2><p>Levert! Venter på ${q.md==="battle"?"motstanderen":"de andre"} …</p></div>`;
+  if(!P.sk||P.sk.id!==q.id) P.sk={id:q.id,type:q.sk,shape:q.sh,stage:"count",t0:Date.now(),taps:0};
   setTimeout(startSkillUI,0);
   return `<div class="skbox" id="skbox"></div>`;
 }
@@ -1722,6 +1793,7 @@ function startSkillUI(){
   const box=document.getElementById("skbox"); if(!box||!P.sk) return;
   P.skLock=true;
   const sk=P.sk, S1=SKILLS[sk.type];
+  if(sk.type==="draw") return startDrawUI(box,sk);
   box.innerHTML=`<div class="skhead">${S1.icon} ${esc(S1.name)}</div><div class="skinfo" id="skinfo">${esc(S1.how)}</div><div class="skbig" id="skbig">3</div><button class="skbtn" id="skbtn" disabled>Gjør deg klar …</button>`;
   const btn=document.getElementById("skbtn"), big=document.getElementById("skbig");
   if(sk.stage==="run"){ btn.disabled=false; btn.textContent=sk.type==="tap"?"TRYKK! 👆":"STOPP ⏱️"; btn.className="skbtn go"; }
@@ -1749,6 +1821,34 @@ function startSkillUI(){
     else if(sk.stage==="go"&&now-sk.goShown>3000) finishSkill(3000);
   },20);
 }
+function startDrawUI(box,sk){
+  const sh=sk.shape||"sirkel";
+  box.innerHTML=`<div class="skhead">✏️ Tegn ${esc(SHAPES[sh])}</div><div class="drhint">${shapeSVG(sh,"small")}<span id="skinfo">Én strek – løft fingeren når du er ferdig</span></div><div class="skbig" id="skbig">3</div><canvas id="skcv" class="skcv"></canvas>`;
+  const cv=document.getElementById("skcv"), big=document.getElementById("skbig"), info=document.getElementById("skinfo");
+  const W=cv.clientWidth||320, dpr=window.devicePixelRatio||1; cv.width=W*dpr; cv.height=W*dpr; cv.style.height=W+"px";
+  const cx=cv.getContext&&cv.getContext("2d"); if(cx){ cx.scale(dpr,dpr); cx.lineWidth=6; cx.lineCap="round"; cx.lineJoin="round"; cx.strokeStyle="#1e2a30"; }
+  sk.pts=sk.pts||[]; let down=false;
+  const pos=e=>{ const r=cv.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; };
+  const start=e=>{ if(sk.stage!=="run") return; e.preventDefault(); down=true; sk.pts=[pos(e)]; if(cx){ cx.clearRect(0,0,W,W); cx.beginPath(); cx.moveTo(...sk.pts[0]); } try{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)}catch(_){} };
+  const move=e=>{ if(!down||sk.stage!=="run") return; e.preventDefault(); const p=pos(e), l=sk.pts[sk.pts.length-1]; if(Math.hypot(p[0]-l[0],p[1]-l[1])<2) return; sk.pts.push(p); if(cx){ cx.lineTo(...p); cx.stroke(); } };
+  const end=e=>{ if(!down) return; down=false; if(sk.pts.length<10){ info.textContent="For kort – prøv igjen!"; if(cx) cx.clearRect(0,0,W,W); sk.pts=[]; return; } finishDraw(); };
+  cv.addEventListener("pointerdown",start); cv.addEventListener("pointermove",move); cv.addEventListener("pointerup",end); cv.addEventListener("pointercancel",end);
+  if(P.skTimer) clearInterval(P.skTimer);
+  P.skTimer=setInterval(()=>{ const now=Date.now(), el=now-sk.t0;
+    if(sk.stage==="count"){ const c=3-Math.floor(el/1000); big.textContent=c>0?c:""; if(el>=3000){ sk.stage="run"; sk.t1=now; cv.classList.add("go"); } }
+    else if(sk.stage==="run"){ const left=Math.max(0,12000-(now-sk.t1)); big.textContent=(left/1000).toFixed(0)+" s"; if(left<=0) finishDraw(); }
+  },100);
+}
+function finishDraw(){
+  const sk=P.sk; if(!sk||sk.stage==="done") return;
+  const pts=sk.pts||[], v=pts.length>=10?scoreDrawing(pts,sk.shape||"sirkel"):0;
+  let d=null;
+  if(pts.length>=4){ const r=resamplePath(pts,Math.min(64,pts.length),false)||pts; let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    r.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);});
+    const sc=100/Math.max(1,x1-x0,y1-y0), ox=(100-(x1-x0)*sc)/2, oy=(100-(y1-y0)*sc)/2; d=[];
+    r.forEach(([x,y])=>d.push(Math.max(0,Math.min(100,Math.round(ox+(x-x0)*sc))),Math.max(0,Math.min(100,Math.round(oy+(y-y0)*sc))))); }
+  sk.d=d; finishSkill(v,d);
+}
 function onSkillPress(){
   const sk=P.sk; if(!sk) return; const now=Date.now();
   if(sk.type==="tap"&&sk.stage==="run"){ sk.taps++; try{navigator.vibrate&&navigator.vibrate(8)}catch(e){} }
@@ -1756,11 +1856,11 @@ function onSkillPress(){
   else if(sk.type==="react"&&sk.stage==="wait") finishSkill(99999);
   else if(sk.type==="react"&&sk.stage==="go"){ const t=now-sk.goShown; finishSkill(t<100?99999:t); } // under 0,1 s = gjettet
 }
-function finishSkill(v){
+function finishSkill(v,d){
   const sk=P.sk; if(!sk||sk.stage==="done") return;
   sk.stage="done"; sk.v=Math.round(v);
   if(P.skTimer){ clearInterval(P.skTimer); P.skTimer=null; }
-  sendP({sk:{q:sk.id,v:sk.v}}); SFX.play("lock");
+  sendP(d?{sk:{q:sk.id,v:sk.v,d}}:{sk:{q:sk.id,v:sk.v}}); SFX.play("lock");
   P.skLock=false; renderPlayer();
 }
 function renderPlayer(){
@@ -1882,7 +1982,7 @@ function renderPlayer(){
       else body+=`<p class="center small" style="margin:0">2. Hvor mange av dere ${q.n} tror du sier ja?</p><div class="numgrid">${Array.from({length:q.n+1},(_,i)=>`<button class="numb" data-act="hmg" data-i="${i}">${i}</button>`).join("")}</div><button class="btn ghost wide" data-act="hmback" style="margin-top:10px">↩ Endre ja/nei</button>`;
     } else if(ph==="skillrev"||ph==="hmrev"){
       let extra="";
-      if(ph==="skillrev"&&S.dx){ const q=S.q; extra=S.dx.rows?`<p>${S.dx.rows.slice(0,q.md==="battle"?2:5).map(r=>esc(nameOf(r[0]))+": "+esc(skillText(q.sk,r[1]))).join("<br>")}</p>`:""; }
+      if(ph==="skillrev"&&S.dx){ const q=S.q; extra=(q.sk==="draw"&&S.dx.dr&&S.dx.dr[me]?drawSVG(S.dx.dr[me],"mine"):"")+S.dx.rows?`<p>${S.dx.rows.slice(0,q.md==="battle"?2:5).map(r=>esc(nameOf(r[0]))+": "+esc(skillText(q.sk,r[1]))).join("<br>")}</p>`:""; }
       if(ph==="hmrev"&&S.dx) extra=`<p><b>${S.dx.yes} av ${S.dx.total}</b> sa ja</p>`;
       body=chip+resultCard(S,me,extra);
     } else if(ph==="hot"){
