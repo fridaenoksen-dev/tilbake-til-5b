@@ -432,7 +432,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const PACKS=window.PACKS||{}, PACK_ORDER=(window.PACK_ORDER||Object.keys(PACKS)).filter(id=>PACKS[id]);
 let curPack=PACKS[store.get("5b-pack")]?store.get("5b-pack"):PACK_ORDER[0];
 const PK=()=>PACKS[curPack]||PACKS[PACK_ORDER[0]];
-const lvlName=t=>PK().lvl==="trinn"?t+". trinn":"Nivå "+t;
+const lvlName=t=>PK().lvl==="trinn"?(t+(PK().lvlBase||0))+". trinn":"Nivå "+t;
+const CLS=()=>PK().cls||"5B"; // klassenavnet: 5B, eller 10B for ungdomsskolepakken
 const FLAGS={no:["n","#BA0C2F","#fff","#00205B"],se:["n","#006AA7","#FECC00"],dk:["n","#C8102E","#fff"],fi:["n","#fff","#002F6C"],is:["n","#02529C","#fff","#DC1E35"],
   it:["v","#009246","#fff","#CE2B37"],fr:["v","#0055A4","#fff","#EF4135"],ie:["v","#169B62","#fff","#FF883E"],be:["v","#000","#FDDA24","#EF3340"],
   de:["h","#000","#DD0000","#FFCE00"],nl:["h","#AE1C28","#fff","#21468B"],at:["h","#ED2939","#fff","#ED2939"],hu:["h","#CE2939","#fff","#477050"]};
@@ -1413,12 +1414,12 @@ function renderHost(){
   if(ph==="lobby"){
     main=`<div class="lobby">
       <div class="lobby-join">
-        <div class="join-card"><h2>Bli med i 5B!</h2><div id="qr"></div>
+        <div class="join-card"><h2>Bli med i ${CLS()}!</h2><div id="qr"></div>
         ${ROOM_CODE?`<div class="roomcode">Romkode <b>${ROOM_CODE}</b></div>`:""}<div class="url">${esc(joinUrl())}</div><p style="margin:.6em 0 0;font-size:.95rem">Åpne lenken på telefonen, trykk «Bli med som spiller» og skriv navnet ditt.</p></div>
       </div>
       <div class="lobby-opts"><h2 class="class-title chalk">Velg spill</h2>
         <div class="packs modes">
-          <button class="pack ${G.mode==="quiz"?"on":""}" data-act="mode" data-p="quiz"><span class="ic">📚</span><b>Tilbake til 5B</b><span class="ds">Quiz med timeplan: gym, fagprøve, sløyd, matte, friminutt, forming og finale.</span></button>
+          <button class="pack ${G.mode==="quiz"?"on":""}" data-act="mode" data-p="quiz"><span class="ic">📚</span><b>Tilbake til ${CLS()}</b><span class="ds">Quiz med timeplan: gym, fagprøve, sløyd, matte, friminutt, forming og finale.</span></button>
           <button class="pack ${G.mode==="party"?"on":""}" data-act="mode" data-p="party"><span class="ic">🎭</span><b>Klassefesten</b><span class="ds">Ingen fasit – bare dere: varm stol, dueller, «Hvem i klassen …?», match og klassepriser.</span></button>
         </div>
         ${G.mode==="party"?`<div class="plan-pick"><h3>🎭 Klassefesten</h3><p class="small" style="margin:0 0 8px">Varm stol, dueller, 🥊 duell-kamper to og to, 🧪 tester, 🙋 «Hvor mange av oss», match og 5 klassepriser til slutt. Krever minst 2 spillere (3 for prisene).</p>
@@ -1439,7 +1440,7 @@ function renderHost(){
     const L=curLesson();
     const rows=G.plan.map((id,i)=>{const l=LESSONS[id];return `<div class="tp ${i<G.li?"done":i===G.li?"now":""}"><span class="t">${TIMES[i]}</span><span>${l.icon}</span><span>${esc(l.title)}</span></div>`;}).join("")
       +`<div class="tp"><span class="t">${TIMES[G.plan.length]||"13:00"}</span><span>${G.mode==="party"?"🏅":"👑"}</span><span>${G.mode==="party"?"Klasseprisene":"Finalen"}</span></div>`;
-    main=`<div class="intro"><div class="timeplan"><h3>Timeplan · 5B</h3>${rows}</div>
+    main=`<div class="intro"><div class="timeplan"><h3>Timeplan · ${CLS()}</h3>${rows}</div>
       <div class="lesson"><div class="icon">${L.icon}</div><h2 class="chalk">${G.li+1}. time: ${esc(L.title)}</h2><div class="sub">${esc(L.sub)}</div><div class="rules">${esc(L.rules)}</div></div></div>`;
     ctrl=`<button class="btn go" data-act="lesson" data-primary>Start timen ▶<span id="autocd"></span></button>${pauseBtn()}`;
   } else if(ph==="pick"){
@@ -1595,7 +1596,7 @@ function renderHost(){
   }
   const showDesks=!["lobby","end","intro"].includes(ph);
   $app.innerHTML=`<div class="tv">
-    <div class="tv-top"><div class="logo chalk">Tilbake til 5B</div>${emitErr?`<span class="warn">${esc(emitErr)}</span>`:""}<span style="display:flex;gap:8px;align-items:center">${G.phase!=="lobby"&&G.phase!=="end"?(G.stopAsk&&Date.now()-G.stopAsk<4000?`<button class="status" data-act="stop" style="cursor:pointer;background:var(--red);color:#fff">Bekreft: avslutt spillet</button>`:`<button class="status" data-act="stopask" style="cursor:pointer;color:var(--chalk)">⏹ Avslutt</button>`):""}${SFX.needsTap()?`<button class="status" data-act="unlock" style="cursor:pointer;color:#3a2a00;background:var(--yellow)">👆 Trykk for lyd</button>`:`<button class="status" data-act="mute" title="Lyd av/på" style="cursor:pointer;color:var(--chalk)">${SFX.muted()?"🔇 Lyd av":"🔊 Lyd på"}</button>`}${hostStatus()}</span></div>
+    <div class="tv-top"><div class="logo chalk">Tilbake til ${CLS()}</div>${emitErr?`<span class="warn">${esc(emitErr)}</span>`:""}<span style="display:flex;gap:8px;align-items:center">${G.phase!=="lobby"&&G.phase!=="end"?(G.stopAsk&&Date.now()-G.stopAsk<4000?`<button class="status" data-act="stop" style="cursor:pointer;background:var(--red);color:#fff">Bekreft: avslutt spillet</button>`:`<button class="status" data-act="stopask" style="cursor:pointer;color:var(--chalk)">⏹ Avslutt</button>`):""}${SFX.needsTap()?`<button class="status" data-act="unlock" style="cursor:pointer;color:#3a2a00;background:var(--yellow)">👆 Trykk for lyd</button>`:`<button class="status" data-act="mute" title="Lyd av/på" style="cursor:pointer;color:var(--chalk)">${SFX.muted()?"🔇 Lyd av":"🔊 Lyd på"}</button>`}${hostStatus()}</span></div>
     <main class="tv-main">${main}</main>
     ${showDesks?`<div class="desks">${G.order.map(k=>deskHTML(k)).join("")}</div>`:""}
     <div class="tv-controls">${ctrl}</div></div>`;
@@ -1879,7 +1880,7 @@ function renderPlayer(){
   } else {
     const ph=S.ph, used=mine?mine[4]:0;
     if(ph==="lobby"){
-      body=`<div class="card center"><div class="res">🎒</div><h2>Du sitter i 5B!</h2><p>${S.ctl===me?"Du er klassekontakt 🎖️ – start spillet nedenfor når alle er med.":`Vent til ${S.ctl?esc(nameOf(S.ctl))+" (klassekontakt)":"læreren"} starter skoledagen.`}</p>
+      body=`<div class="card center"><div class="res">🎒</div><h2>Du sitter i ${CLS()}!</h2><p>${S.ctl===me?"Du er klassekontakt 🎖️ – start spillet nedenfor når alle er med.":`Vent til ${S.ctl?esc(nameOf(S.ctl))+" (klassekontakt)":"læreren"} starter skoledagen.`}</p>
         <p>${S.mode==="party"?`<b>🎭 Klassefesten</b><br><span class="small" style="color:#5f6d77">Ingen fasit – bare dere: varm stol, dueller, match og klassepriser.</span>`:`<b>${PK().icon} ${esc(PK().name)}</b><br><span class="small" style="color:#5f6d77">${esc(PK().desc)}</span>`}</p>
         <div class="mates">${S.pl.filter(e=>e[6]).map(e=>`<span>${esc(e[2]+" "+e[1])}</span>`).join("")}</div></div>
         <button class="btn ghost wide" data-act="rename">Bytt navn eller figur</button>`;

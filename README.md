@@ -36,7 +36,7 @@ Spillet velges i lobbyen (eller av klassekontakten på mobilen).
 | 👑 Finale | Alle satser poengene sine på ett siste spørsmål – alt kan snu |
 | 🏅 Prisutdeling | Alle stemmer frem vinnerne av tre klassepriser etter finalen (kan slås av) |
 
-Spørsmålspakker: 📚 Originalen, 🎬 Quizkveld, 🫏 Bakerste benk og 🎄 Juleavslutningen.
+Spørsmålspakker: 📚 Originalen, 🎓 Tilbake til 10B (ungdomsskolen – spillet heter da «Tilbake til 10B» og brettet går fra 6. til 10. trinn), 🎬 Quizkveld, 🫏 Bakerste benk og 🎄 Juleavslutningen.
 
 ## Filer
 | Fil | Innhold |

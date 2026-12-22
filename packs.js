@@ -606,3 +606,179 @@ window.DRAMA.howmany = [
   "har en sang de alltid synger i dusjen?",
   "har vært på hyttetur i år?"
 ];
+
+/* ---- 🎓 Tilbake til 10B: ungdomsskolen (8.–10. trinn, brettet viser 6.–10. trinn) ---- */
+window.PACKS.ung = {
+  id: "ung", name: "Tilbake til 10B", icon: "🎓", lvl: "trinn", lvlBase: 5, cls: "10B", esel: false,
+  desc: "Pensum fra 6. til 10. trinn. Er dere smartere enn en tiendeklassing?",
+  board: [
+    {id:"um6",tr:1,fag:"Matte"},{id:"un6",tr:1,fag:"Norsk"},{id:"ue6",tr:1,fag:"Engelsk"},
+    {id:"unf7",tr:2,fag:"Naturfag"},{id:"ug7",tr:2,fag:"Geografi"},{id:"umu7",tr:2,fag:"Musikk"},
+    {id:"um8",tr:3,fag:"Matte"},{id:"uh8",tr:3,fag:"Historie"},{id:"uk8",tr:3,fag:"KRLE"},
+    {id:"un9",tr:4,fag:"Norsk"},{id:"unf9",tr:4,fag:"Naturfag"},{id:"ue9",tr:4,fag:"Engelsk"},
+    {id:"us10",tr:5,fag:"Samfunnsfag"},{id:"um10",tr:5,fag:"Matte"},{id:"unf10",tr:5,fag:"Naturfag"}
+  ],
+  qb: {
+    um6: [
+      ["Hva er 25 % av 80?",["15","20","25","40"],1],
+      ["Hva er 3/4 skrevet som desimaltall?",["0,34","0,75","0,8","1,33"],1],
+      ["Hva er omkretsen av et kvadrat med sider på 6 cm?",["12 cm","24 cm","36 cm","18 cm"],1],
+      ["Hva er 7 · 8?",["54","56","58","64"],1]
+    ],
+    un6: [
+      ["Hva er et substantiv?",["Navnet på en ting, et dyr eller en person","Et ord som beskriver noe","Et handlingsord","Et bindeord"],0],
+      ["Hva er flertall av «mus»?",["Muser","Mus","Musser","Myser"],1],
+      ["Hvilket ord er et adjektiv?",["Løpe","Rask","Bord","Og"],1],
+      ["Hva kaller vi ord med motsatt betydning, som «varm» og «kald»?",["Synonymer","Antonymer","Homonymer","Pronomen"],1]
+    ],
+    ue6: [
+      ["Hva er preteritum av «go»?",["goed","went","gone","going"],1],
+      ["Hva betyr «Wednesday»?",["Tirsdag","Onsdag","Torsdag","Fredag"],1],
+      ["Hva heter «bibliotek» på engelsk?",["Bookstore","Library","Liberty","Labrary"],1],
+      ["Hva er flertall av «child»?",["Childs","Children","Childes","Childrens"],1]
+    ],
+    unf7: [
+      ["Hva kalles prosessen der planter lager næring ved hjelp av sollys?",["Respirasjon","Fotosyntese","Fordøyelse","Fordampning"],1],
+      ["Hvilken gass tar plantene opp fra lufta i fotosyntesen?",["Oksygen","Karbondioksid","Nitrogen","Helium"],1],
+      ["Ved hvor mange grader koker vann ved havnivå?",["90 °C","100 °C","110 °C","120 °C"],1],
+      ["Hva er kroppens største organ?",["Leveren","Huden","Lungene","Hjernen"],1]
+    ],
+    ug7: [
+      ["Hvilket er verdens største hav?",["Atlanterhavet","Stillehavet","Indiahavet","Nordishavet"],1],
+      ["Hvilken verdensdel ligger Egypt i?",["Asia","Afrika","Europa","Sør-Amerika"],1],
+      ["Hva heter Norges lengste elv?",["Glomma","Numedalslågen","Tana","Otra"],0],
+      ["Hvilket nordisk land har flest innbyggere?",["Norge","Sverige","Danmark","Finland"],1]
+    ],
+    umu7: [
+      ["Hvor mange linjer har et notesystem?",["4","5","6","7"],1],
+      ["Hvem komponerte «I Dovregubbens hall»?",["Ole Bull","Edvard Grieg","Johan Halvorsen","Christian Sinding"],1],
+      ["Hvor mange tangenter har et vanlig piano?",["66","76","88","96"],2],
+      ["Hvor mange strenger har en vanlig gitar?",["4","5","6","8"],2]
+    ],
+    um8: [
+      ["Hva er kvadratroten av 144?",["11","12","13","14"],1],
+      ["Løs likningen: 2x + 4 = 14",["x = 4","x = 5","x = 7","x = 9"],1],
+      ["Hvor mange grader er vinkelsummen i en trekant?",["90°","180°","270°","360°"],1],
+      ["Hva er 2³?",["6","8","9","16"],1]
+    ],
+    uh8: [
+      ["Hvilket år fikk Norge sin grunnlov?",["1814","1905","1884","1945"],0],
+      ["Hvilket år ble unionen med Sverige oppløst?",["1814","1905","1914","1940"],1],
+      ["Hvilken konge falt i slaget på Stiklestad i 1030?",["Harald Hårfagre","Olav Haraldsson","Håkon den gode","Olav Tryggvason"],1],
+      ["Når ble Norge angrepet av Tyskland under andre verdenskrig?",["9. april 1940","8. mai 1945","1. september 1939","17. mai 1940"],0]
+    ],
+    uk8: [
+      ["Hva heter den hellige boka i islam?",["Toraen","Koranen","Vedaene","Tripitaka"],1],
+      ["Hvem regnes som grunnleggeren av buddhismen?",["Siddhartha Gautama","Konfutse","Moses","Krishna"],0],
+      ["Hvilken by er hellig i både jødedom, kristendom og islam?",["Mekka","Jerusalem","Roma","Varanasi"],1],
+      ["Hvem var læreren til filosofen Platon?",["Aristoteles","Sokrates","Pythagoras","Kant"],1]
+    ],
+    un9: [
+      ["Hvem skrev «Et dukkehjem»?",["Bjørnstjerne Bjørnson","Henrik Ibsen","Knut Hamsun","Sigrid Undset"],1],
+      ["Hva kaller vi et språklig bilde uten «som», for eksempel «hun er en rakett»?",["Sammenligning","Metafor","Ironi","Rim"],1],
+      ["Hvilke to offisielle skriftformer har norsk?",["Bokmål og nynorsk","Riksmål og landsmål","Bokmål og samisk","Nynorsk og høgnorsk"],0],
+      ["Hvem fikk Nobelprisen i litteratur i 1920?",["Henrik Ibsen","Knut Hamsun","Sigrid Undset","Bjørnstjerne Bjørnson"],1]
+    ],
+    unf9: [
+      ["Hva er det kjemiske symbolet for gull?",["Go","Au","Ag","Gd"],1],
+      ["Hvor mange kromosomer er det i en vanlig kroppscelle hos mennesker?",["23","46","44","48"],1],
+      ["Hva er den kjemiske formelen for vann?",["CO₂","H₂O","O₂","NaCl"],1],
+      ["Hvilken partikkel i atomet har negativ ladning?",["Proton","Elektron","Nøytron","Kjernen"],1]
+    ],
+    ue9: [
+      ["Hvem skrev «Romeo and Juliet»?",["Charles Dickens","William Shakespeare","Jane Austen","Mark Twain"],1],
+      ["Hva er perfektum partisipp av «write»?",["wrote","written","writed","writing"],1],
+      ["Hvilket ord betyr nesten det samme som «huge»?",["tiny","enormous","quick","quiet"],1],
+      ["Hvilken amerikansk delstat er størst i areal?",["Texas","Alaska","California","Montana"],1]
+    ],
+    us10: [
+      ["Hva heter Norges nasjonalforsamling?",["Regjeringen","Stortinget","Høyesterett","Statsrådet"],1],
+      ["Hvor mange representanter sitter på Stortinget?",["150","165","169","179"],2],
+      ["Hvor ofte er det stortingsvalg?",["Hvert 2. år","Hvert 4. år","Hvert 5. år","Hvert 6. år"],1],
+      ["Hva kaller vi det at makten deles mellom lovgivende, utøvende og dømmende makt?",["Parlamentarisme","Maktfordeling","Monarki","Føderalisme"],1]
+    ],
+    um10: [
+      ["Hva er arealet av en sirkel med radius 1?",["1","2","π","2π"],2],
+      ["En rettvinklet trekant har kateter på 3 og 4. Hvor lang er hypotenusen?",["5","6","7","12"],0],
+      ["Hva er 10⁻¹?",["−10","0,1","0,01","1"],1],
+      ["Hva er stigningstallet til linja y = 3x + 2?",["2","3","5","1/3"],1]
+    ],
+    unf10: [
+      ["Omtrent hvor fort går lyset?",["300 km/s","3 000 km/s","30 000 km/s","300 000 km/s"],3],
+      ["Hvilket grunnstoff har atomnummer 1?",["Helium","Hydrogen","Oksygen","Karbon"],1],
+      ["Hvilken pH-verdi har rent vann ved romtemperatur?",["0","5","7","14"],2],
+      ["Hvem utviklet relativitetsteorien?",["Isaac Newton","Albert Einstein","Niels Bohr","Marie Curie"],1]
+    ]
+  },
+  buzz: [
+    ["Hva er 15 % av 200?","30",["30"],["15","20","45"]],
+    ["Hva heter hovedstaden i Canada?","Ottawa",["ottawa"],["Toronto","Montreal","Vancouver"]],
+    ["Hvilket grunnstoff har symbolet Fe?","Jern",["jern"],["Fluor","Fosfor","Sølv"]],
+    ["Hvem malte «Skrik»?","Edvard Munch",["munch","edvard munch"],["Hans Gude","Nikolai Astrup","Christian Krohg"]],
+    ["Hvilket år begynte første verdenskrig?","1914",["1914"],["1905","1918","1939"]],
+    ["Hvilken planet er størst i solsystemet?","Jupiter",["jupiter"],["Saturn","Neptun","Jorda"]],
+    ["Hva heter den minste byggesteinen i et grunnstoff?","Atom",["atom","et atom"],["Molekyl","Celle","Ion"]],
+    ["Hvor mange sider har en heksagon?","6",["6","seks"],["5","7","8"]],
+    ["Hvem skrev romanen «Sult»?","Knut Hamsun",["hamsun","knut hamsun"],["Henrik Ibsen","Alexander Kielland","Arne Garborg"]],
+    ["Hvilket organ pumper blodet rundt i kroppen?","Hjertet",["hjertet","hjerte"],["Lungene","Leveren","Nyrene"]],
+    ["Hvilket land ga Frihetsgudinnen i gave til USA?","Frankrike",["frankrike"],["Storbritannia","Spania","Nederland"]],
+    ["Hva er preteritum av «swim» på engelsk?","swam",["swam"],["swimmed","swum","swim"]],
+    ["Hvilket hav ligger mellom Europa og Afrika?","Middelhavet",["middelhavet"],["Svartehavet","Rødehavet","Nordsjøen"]],
+    ["Hva heter Norges nasjonalsang?","Ja, vi elsker",["ja vi elsker","ja, vi elsker"],["Kongesangen","Mitt lille land","Norge i rødt, hvitt og blått"]],
+    ["Hva kaller vi et tall som bare kan deles på 1 og seg selv?","Primtall",["primtall"],["Partall","Oddetall","Brøk"]],
+    ["Hvilken gass er det mest av i lufta?","Nitrogen",["nitrogen"],["Oksygen","Karbondioksid","Argon"]]
+  ],
+  num: [
+    ["Hvilket år falt Berlinmuren?",1989,"årstall"],
+    ["Hvilket år sank Titanic?",1912,"årstall"],
+    ["Hvor mange bein har et voksent menneske i kroppen?",206,"bein"],
+    ["Hva er 17 · 13?",221,"svar"],
+    ["Hvilket år ble FN opprettet?",1945,"årstall"],
+    ["Hvor mange sekunder er det i én time?",3600,"sekunder"],
+    ["Hvor dyp er Sognefjorden på det dypeste?",1308,"meter"],
+    ["Hvilket år fikk kvinner i Norge allmenn stemmerett?",1913,"årstall"],
+    ["Hvor mange grader Fahrenheit koker vann på (ved havnivå)?",212,"°F"],
+    ["Hvor mange kilometer er det rundt jorda ved ekvator?",40075,"km"]
+  ],
+  vote: [
+    "… ville kommet seg inn på en fest uten å være invitert?",
+    "… hadde de dyreste klærne på ungdomsskolen?",
+    "… ville fått flest anmerkninger?",
+    "… ville vært først ute med mopedlappen?",
+    "… ville blitt elevrådsleder?",
+    "… ville glemt gymtøyet oftest?",
+    "… hadde flest venner på MSN?",
+    "… ville skrevet den beste russelåten?",
+    "… ville vunnet talentkonkurransen på skolen?",
+    "… ville sovnet på bussen på klassetur?"
+  ],
+  final: [
+    ["Hva er 0,1 · 0,1?",["0,1","0,01","0,001","1"],1],
+    ["Hvilket år ble Konstantinopel erobret av osmanene?",["1204","1453","1492","1517"],1],
+    ["Hva heter den lengste muskelen i menneskekroppen?",["Firehodet lårmuskel","Skreddermuskelen","Leggmuskelen","Biceps"],1],
+    ["Hvilket av disse er IKKE en edelgass?",["Neon","Argon","Nitrogen","Xenon"],2],
+    ["Hvem var Norges første kvinnelige statsminister?",["Gro Harlem Brundtland","Erna Solberg","Kari Kjønaas Kjos","Siv Jensen"],0],
+    ["Hva er x hvis 3x − 7 = 2x + 5?",["−2","2","12","−12"],2]
+  ],
+  order: [
+    ["Sorter hendelsene fra eldst til nyest",[["Svartedauden","1349"],["Reformasjonen i Norge","1537"],["Grunnloven","1814"],["Unionsoppløsningen","1905"]],"Eldst","Nyest"],
+    ["Sorter tallene fra minst til størst",[["−3",""],["0,3",""],["1/2",""],["0,75",""]],"Minst","Størst"],
+    ["Sorter planetene etter størrelse",[["Merkur",""],["Mars",""],["Jorda",""],["Jupiter",""]],"Minst","Størst"],
+    ["Sorter fra minst til størst",[["Atom",""],["Celle",""],["Maur",""],["Elefant",""]],"Minst","Størst"],
+    ["Sorter forfatterne etter når de ble født",[["Henrik Wergeland","1808"],["Henrik Ibsen","1828"],["Knut Hamsun","1859"],["Sigrid Undset","1882"]],"Eldst","Yngst"],
+    ["Sorter presidentene etter når de ble innsatt",[["George Washington","1789"],["Abraham Lincoln","1861"],["John F. Kennedy","1961"],["Barack Obama","2009"]],"Først","Sist"],
+    ["Sorter stoffene etter kokepunkt",[["Nitrogen","−196 °C"],["Vann","100 °C"],["Bly","ca. 1750 °C"],["Jern","ca. 2860 °C"]],"Lavest","Høyest"],
+    ["Sorter fjellene etter høyde",[["Gaustatoppen","1883 m"],["Snøhetta","2286 m"],["Galdhøpiggen","2469 m"],["Mount Everest","8849 m"]],"Lavest","Høyest"]
+  ],
+  match: [
+    ["Koble grunnstoffet til symbolet",[["Oksygen","O"],["Natrium","Na"],["Kalium","K"],["Sølv","Ag"]]],
+    ["Koble forfatteren til boka",[["Henrik Ibsen","Peer Gynt"],["Knut Hamsun","Sult"],["Sigrid Undset","Kristin Lavransdatter"],["Jostein Gaarder","Sofies verden"]]],
+    ["Koble landet til hovedstaden",[["Canada","Ottawa"],["Australia","Canberra"],["Brasil","Brasília"],["Tyrkia","Ankara"]]],
+    ["Koble arealformelen til figuren",[["π · r²","Sirkel"],["g · h / 2","Trekant"],["s²","Kvadrat"],["l · b","Rektangel"]]],
+    ["Koble oppfinnelsen til oppfinneren",[["Lyspæra","Thomas Edison"],["Telefonen","Alexander Graham Bell"],["Boktrykkerkunsten","Johannes Gutenberg"],["Dynamitt","Alfred Nobel"]]],
+    ["Koble religionen til gudshuset",[["Kristendom","Kirke"],["Islam","Moské"],["Jødedom","Synagoge"],["Hinduisme","Tempel (mandir)"]]],
+    ["Koble flagget til landet",[["flag:de","Tyskland"],["flag:fr","Frankrike"],["flag:it","Italia"],["flag:ie","Irland"]]],
+    ["Koble det engelske ordet til det norske",[["Neighbour","Nabo"],["Knowledge","Kunnskap"],["Weather","Vær"],["Tooth","Tann"]]]
+  ]
+};
+window.PACK_ORDER.splice(1, 0, "ung");
